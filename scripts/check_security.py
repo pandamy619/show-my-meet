@@ -117,6 +117,7 @@ OPEN_ALLOWLIST: Dict[str, str] = {
     "open": "opening the app's own store and audio files",
     "openStore": "StoreOpener: open the app's own store at a URL it chose",
     "openWindow": "SwiftUI's action that opens the app's own windows",
+    "openSettings": "SwiftUI's action that opens the app's own Settings window",
 }
 # A system call allowed only on exactly this receiver, written `Receiver.name`: it takes no arguments, so it can carry
 # no data. SMAppService.openSystemSettingsLoginItems() opens System Settings -> General -> Login Items, the place to

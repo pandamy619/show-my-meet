@@ -1,0 +1,234 @@
+import SwiftUI
+
+struct MenuBarIcon: View {
+    let recorder: RecordingCoordinator?
+
+    var body: some View {
+        let state = recorder?.statusState ?? StatusImage.State()
+        Image(nsImage: StatusImage.image(state))
+            .accessibilityLabel(
+                state.recordings == 0 ? Text("Show My Meet, not recording") : Text("Show My Meet, recording"))
+    }
+}
+
+extension RecordingCoordinator {
+    var statusState: StatusImage.State {
+        let longest = recordings.map(\.startedAt).min()
+        return StatusImage.State(
+            recordings: recordings.count,
+            time: longest.map { MeetingClock.text(now.timeIntervalSince($0)) }, hasQuestion: !questions.isEmpty)
+    }
+
+    var idleApps: [AudioApp] {
+        apps.filter { app in !recordings.contains { $0.app.id == app.id } }
+    }
+}
+
+/// The menu under the icon: questions about new calls, recordings, and the way to the windows.
+struct MenuBarPanel: View {
+    let recorder: RecordingCoordinator
+    let library: LibraryModel
+    @Environment(\.openWindow) private var openWindow
+    @Environment(\.openSettings) private var openSettings
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            ForEach(recorder.questions) { question in
+                KeepQuestion(question: question, recorder: recorder, library: library)
+                line
+            }
+            if let app = recorder.failedApp {
+                Label("Cannot record \(app.name)", systemImage: "exclamationmark.triangle")
+                    .foregroundStyle(Color(.Theme.alert))
+                line
+            }
+            if !recorder.recordings.isEmpty {
+                ForEach(recorder.recordings) { recording in
+                    RecordingRow(recording: recording, recorder: recorder, library: library)
+                }
+                if recorder.recordings.count > 1 {
+                    SpeakingPicker(recorder: recorder)
+                }
+                line
+            }
+            commands
+        }
+        .padding(16)
+        .frame(width: 350)
+        .foregroundStyle(Color(.Theme.textPrimary))
+        .background(Color(.Theme.panel))
+    }
+
+    private var line: some View {
+        Divider().overlay(Color(.Theme.separator))
+    }
+
+    private var commands: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            RecordAppMenu(recorder: recorder) { Text("Record an App…") }
+                .menuStyle(.button).buttonStyle(MenuRowStyle()).menuIndicator(.hidden)
+            Button("Open Window") {
+                NSApp.activate()
+                openWindow(id: MainWindow.id)
+            }
+            Button {
+                NSApp.activate()
+                openSettings()
+            } label: {
+                row("Settings…", "⌘,")
+            }
+            .keyboardShortcut(",")
+            line.padding(.vertical, 6)
+            Button {
+                NSApp.terminate(nil)
+            } label: {
+                row("Quit", "⌘Q")
+            }
+            .keyboardShortcut("q")
+        }
+        .buttonStyle(MenuRowStyle())
+    }
+
+    private func row(_ title: LocalizedStringKey, _ keys: String) -> some View {
+        HStack {
+            Text(title)
+            Spacer()
+            Text(verbatim: keys).foregroundStyle(Color(.Theme.textSecondary)).accessibilityHidden(true)
+        }
+    }
+}
+
+/// A row that lights up under the pointer, like a menu item.
+private struct MenuRowStyle: ButtonStyle {
+    @State private var isHovered = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
+            .padding(.horizontal, 8)
+            .background(isHovered ? Color(.Theme.selection) : .clear, in: .rect(cornerRadius: 7))
+            .padding(.horizontal, -8)
+            .contentShape(.rect)
+            .onHover { isHovered = $0 }
+    }
+}
+
+/// The apps that can be recorded by hand.
+struct RecordAppMenu<Title: View>: View {
+    let recorder: RecordingCoordinator
+    @ViewBuilder let title: Title
+
+    var body: some View {
+        Menu {
+            if recorder.idleApps.isEmpty {
+                Text("No app has sound now")
+            }
+            ForEach(recorder.idleApps) { app in
+                Button(app.source.name) { Task { await recorder.startByHand(app) } }
+            }
+        } label: {
+            title
+        }
+    }
+}
+
+/// A call in an app without a rule. It is being recorded already, so the question is whether to keep it.
+struct KeepQuestion: View {
+    let question: RecordingQuestion
+    let recorder: RecordingCoordinator
+    let library: LibraryModel
+    @State private var project: UUID?
+    @State private var always = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(
+                    isOver
+                        ? "The call in \(question.app.name) was recorded"
+                        : "The call in \(question.app.name) is being recorded"
+                )
+                .fontWeight(.semibold)
+                Text("Keep the recording?").foregroundStyle(Color(.Theme.textSecondary))
+            }
+            Picker("Project", selection: $project) {
+                ForEach(library.projects) { Text($0.displayName).tag(Optional($0.id)) }
+            }
+            Toggle("Always do this for \(question.app.name)", isOn: $always).toggleStyle(.checkbox)
+            HStack(spacing: 8) {
+                Button("Keep") {
+                    guard let project = project ?? library.inboxID else {
+                        return
+                    }
+                    Task { await recorder.answer(question, keepIn: project, remember: always) }
+                }
+                .buttonStyle(.main)
+                Button("Do Not Record") { Task { await recorder.decline(question) } }.buttonStyle(.regular)
+            }
+            Text("Without an answer the recording stays in the inbox")
+                .font(.callout).foregroundStyle(Color(.Theme.textSecondary))
+        }
+        .onAppear { project = library.inboxID }
+    }
+
+    private var isOver: Bool {
+        !recorder.recordings.contains { $0.id == question.meetingID }
+    }
+}
+
+private struct RecordingRow: View {
+    let recording: ActiveRecording
+    let recorder: RecordingCoordinator
+    let library: LibraryModel
+
+    var body: some View {
+        let meeting = library.meetings.first { $0.id == recording.id }
+        let title = meeting?.title ?? recording.app.source.name
+        HStack(spacing: 10) {
+            Circle().fill(Color(.Theme.alert)).frame(width: 8, height: 8).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).fontWeight(.semibold).lineLimit(1)
+                if let project = library.projects.first(where: { $0.id == meeting?.projectID }) {
+                    Text("\(recording.app.source.name), project “\(project.displayName)”")
+                        .font(.callout).foregroundStyle(Color(.Theme.textSecondary)).lineLimit(1)
+                }
+            }
+            Spacer()
+            Text(verbatim: MeetingClock.text(recorder.now.timeIntervalSince(recording.startedAt)))
+                .monospacedDigit().foregroundStyle(Color(.Theme.textSecondary))
+            Button {
+                Task { await recorder.stop(recording.id) }
+            } label: {
+                Image(systemName: "stop.fill").foregroundStyle(Color(.Theme.alert))
+            }
+            .buttonStyle(.regular)
+            .accessibilityLabel(Text("Stop: \(title)"))
+        }
+    }
+}
+
+/// In which of several calls the owner speaks.
+struct SpeakingPicker: View {
+    let recorder: RecordingCoordinator
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Label("Your voice goes to", systemImage: "mic").foregroundStyle(Color(.Theme.textSecondary))
+            HStack(spacing: 2) {
+                ForEach(recorder.recordings) { recording in
+                    let isSelected = recorder.speakingIn == recording.id
+                    Button(recording.app.source.name) { Task { await recorder.speak(in: recording.id) } }
+                        .buttonStyle(.plain)
+                        .fontWeight(.semibold).lineLimit(1)
+                        .foregroundStyle(isSelected ? Color(.Theme.onMe) : Color(.Theme.textPrimary))
+                        .frame(maxWidth: .infinity, minHeight: 30)
+                        .background(isSelected ? Color(.Theme.me) : .clear, in: .rect(cornerRadius: 7))
+                        .contentShape(.rect)
+                        .accessibilityAddTraits(isSelected ? .isSelected : [])
+                }
+            }
+            .padding(2)
+            .background(Color(.Theme.controlFill), in: .rect(cornerRadius: 9))
+        }
+    }
+}

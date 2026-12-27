@@ -10,6 +10,8 @@ final class LibraryModel {
     private(set) var rules: [RoutingRule] = []
     /// The last change could not be saved; the previous state is still there.
     var hasFailed = false
+    /// Waiting for the owner to confirm.
+    var meetingToDelete: Meeting?
 
     @ObservationIgnored private let store: LibraryStore
     @ObservationIgnored private let files: RecordingFiles
@@ -47,13 +49,17 @@ final class LibraryModel {
         await change { try await self.store.renameProject(project.id, to: name) }
     }
 
+    func setColor(_ color: ProjectColor, of project: Project) async {
+        await change { try await self.store.setColor(color, of: project.id) }
+    }
+
     func delete(_ project: Project) async {
         await change { try await self.store.deleteProject(project.id, now: Date()) }
     }
 
     func setRule(_ app: SourceApp, project: UUID, startMode: StartMode) async {
         await change {
-            try await self.store.setRule(bundleID: app.bundleID, projectID: project, startMode: startMode)
+            try await self.store.setRule(app, projectID: project, startMode: startMode)
         }
     }
 
@@ -67,6 +73,32 @@ final class LibraryModel {
 
     func move(_ meeting: Meeting, to project: UUID) async {
         await change { try await self.store.moveMeeting(meeting.id, to: project) }
+    }
+
+    /// Bytes of audio by project.
+    func audioSizes() async -> [UUID: Int64] {
+        let (files, meetings) = (files, meetings)
+        return await Task.detached {
+            meetings.reduce(into: [:]) { sizes, meeting in
+                if let project = meeting.projectID {
+                    sizes[project, default: 0] += files.size(of: meeting.id)
+                }
+            }
+        }.value
+    }
+
+    /// Deletes the audio of a project's finished meetings and keeps the meetings.
+    func deleteAudio(of project: Project) async {
+        let finished = meetings(in: project.id).filter { $0.status == .completed }.map(\.id)
+        let files = files
+        await change {
+            try await Task.detached { try finished.forEach(files.deleteAudio) }.value
+        }
+    }
+
+    func levels(of meeting: Meeting) async -> MeetingLevels? {
+        let files = files
+        return await Task.detached { files.levels(of: meeting.id) }.value
     }
 
     /// Deletes the meeting and its audio.

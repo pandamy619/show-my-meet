@@ -1,0 +1,52 @@
+import ServiceManagement
+import SwiftUI
+
+struct GeneralSettings: View {
+    let library: LibraryModel
+    let showStatus: () -> Void
+    @State private var opensAtLogin = SMAppService.mainApp.status == .enabled
+    @State private var hasFailed = false
+    @State private var size: Int64?
+
+    var body: some View {
+        SettingsSection(title: "Startup") {
+            RowGroup {
+                SettingsRow(
+                    title: "Open at login",
+                    detail: hasFailed
+                        ? Text("macOS did not allow it. Check Login Items in System Settings.")
+                        : Text("Calls are not noticed while the app is closed")
+                ) {
+                    Toggle("Open at login", isOn: Binding(get: { opensAtLogin }, set: setLogin))
+                        .toggleStyle(.switch).labelsHidden()
+                }
+            }
+        }
+        SettingsSection(title: "Recordings") {
+            RowGroup {
+                SettingsRow(
+                    title: "Audio is kept until you delete it",
+                    detail: size.map { Text("Now \($0.formatted(.byteCount(style: .file, spellsOutZero: false)))") }
+                ) {
+                    Button("Details", action: showStatus).buttonStyle(.plain).foregroundStyle(Color(.Theme.others))
+                }
+            }
+        }
+        .task { size = await library.audioSizes().values.reduce(0, +) }
+    }
+
+    private func setLogin(_ isOn: Bool) {
+        do {
+            if isOn {
+                try SMAppService.mainApp.register()
+            } else {
+                try SMAppService.mainApp.unregister()
+            }
+            hasFailed = false
+        } catch {
+            AppLogger.app.error("Cannot change the login item: \(String(describing: error), privacy: .public)")
+            hasFailed = true
+        }
+        opensAtLogin = SMAppService.mainApp.status == .enabled
+    }
+}

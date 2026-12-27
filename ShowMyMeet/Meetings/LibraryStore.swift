@@ -52,7 +52,12 @@ actor LibraryStore {
     func createProject(name: String, now: Date) throws -> Project {
         let name = try Self.checked(name)
         return try write { context in
-            let record = ProjectRecord(id: UUID(), name: name, createdAt: now, isInbox: false)
+            // The colour used least so far, so new projects differ.
+            let used = try context.fetch(FetchDescriptor<ProjectRecord>(predicate: #Predicate { !$0.isInbox }))
+                .map(\.color)
+            let counts = ProjectColor.allCases.map { color in used.count { $0 == color.rawValue } }
+            let color = zip(ProjectColor.allCases, counts).min { $0.1 < $1.1 }?.0 ?? .violet
+            let record = ProjectRecord(id: UUID(), name: name, color: color, createdAt: now, isInbox: false)
             context.insert(record)
             return record.value
         }
@@ -66,6 +71,12 @@ actor LibraryStore {
                 throw LibraryError.inboxCannotChange
             }
             record.name = name
+        }
+    }
+
+    func setColor(_ color: ProjectColor, of id: UUID) throws {
+        try write { context in
+            try project(id, in: context).color = color.rawValue
         }
     }
 
@@ -87,18 +98,19 @@ actor LibraryStore {
     // MARK: Rules
 
     func rules() throws -> [RoutingRule] {
-        try modelContext.fetch(FetchDescriptor<RoutingRuleRecord>(sortBy: [SortDescriptor(\.bundleID)]))
+        try modelContext.fetch(FetchDescriptor<RoutingRuleRecord>(sortBy: [SortDescriptor(\.appName)]))
             .compactMap(\.value)
     }
 
-    func setRule(bundleID: String, projectID: UUID, startMode: StartMode) throws {
+    func setRule(_ app: SourceApp, projectID: UUID, startMode: StartMode) throws {
         try write { context in
             let project = try project(projectID, in: context)
-            if let existing = try rule(bundleID, in: context) {
+            if let existing = try rule(app.bundleID, in: context) {
+                existing.appName = app.name
                 existing.project = project
                 existing.startMode = startMode.rawValue
             } else {
-                context.insert(RoutingRuleRecord(bundleID: bundleID, startMode: startMode.rawValue, project: project))
+                context.insert(RoutingRuleRecord(app: app, startMode: startMode, project: project))
             }
         }
     }
@@ -190,7 +202,7 @@ actor LibraryStore {
             return record
         }
         // The name on screen comes from the interface language (`Project.displayName`), not from here.
-        let record = ProjectRecord(id: UUID(), name: "Inbox", createdAt: now, isInbox: true)
+        let record = ProjectRecord(id: UUID(), name: "Inbox", color: .gray, createdAt: now, isInbox: true)
         context.insert(record)
         return record
     }
@@ -221,7 +233,9 @@ actor LibraryStore {
 }
 
 extension ProjectRecord {
-    fileprivate var value: Project { Project(id: id, name: name, isInbox: isInbox) }
+    fileprivate var value: Project {
+        Project(id: id, name: name, color: ProjectColor(rawValue: color) ?? .gray, isInbox: isInbox)
+    }
 }
 
 extension RoutingRuleRecord {
@@ -230,7 +244,7 @@ extension RoutingRuleRecord {
         guard let project, let mode = StartMode(rawValue: startMode) else {
             return nil
         }
-        return RoutingRule(bundleID: bundleID, projectID: project.id, startMode: mode)
+        return RoutingRule(bundleID: bundleID, appName: appName, projectID: project.id, startMode: mode)
     }
 }
 

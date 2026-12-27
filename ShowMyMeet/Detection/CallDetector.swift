@@ -14,7 +14,7 @@ struct CallDetector {
         case ended(appID: String)
     }
 
-    struct Timing {
+    struct Timing: Equatable {
         /// How long the signal must last to count as a call.
         var confirmation: TimeInterval = 3
         /// How long a call may be completely silent, for example while reconnecting.
@@ -34,7 +34,7 @@ struct CallDetector {
         var lastMicrophone: Date
     }
 
-    private let timing: Timing
+    var timing: Timing
     private var calls: [String: Call] = [:]
 
     init(timing: Timing = Timing()) {

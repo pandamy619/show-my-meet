@@ -1,9 +1,12 @@
 import Foundation
+import Synchronization
 
 /// The recording of one meeting while it runs.
 protocol MeetingCapturing: Sendable {
     func start() async throws
     func follow(_ processes: [UInt32]) async
+    /// The loudness so far.
+    func levels() async -> MeetingLevels
     func stop() async
 }
 
@@ -64,6 +67,13 @@ actor MeetingCapture: MeetingCapturing {
         await app.follow(processes)
     }
 
+    func levels() -> MeetingLevels {
+        guard tracks.count == 2 else {
+            return .empty
+        }
+        return MeetingLevels(microphone: tracks[1].levels, app: tracks[0].levels)
+    }
+
     func stop() async {
         await app.stop()
         await microphone.remove(meeting)
@@ -75,6 +85,11 @@ actor MeetingCapture: MeetingCapturing {
         for track in tracks {
             await track.finish(at: end)
         }
+        do {
+            try files.saveLevels(levels(), of: meeting)
+        } catch {
+            AppLogger.capture.error("Cannot save the levels: \(String(describing: error), privacy: .public)")
+        }
         tracks = []
     }
 }
@@ -84,20 +99,34 @@ private struct TrackRecording: Sendable {
     private let chunks: AsyncStream<AudioChunk>.Continuation
     private let end: AsyncStream<TimeInterval>.Continuation
     private let writing: Task<Void, Never>
+    private let loudness = Loudness()
+
+    private final class Loudness: Sendable {
+        let seconds = Mutex<[Float]>([])
+    }
+
+    var levels: [Float] { loudness.seconds.withLock { $0 } }
 
     init(url: URL, origin: TimeInterval, makeSink: @escaping MeetingCapture.MakeSink) {
         let (stream, chunks) = AsyncStream.makeStream(of: AudioChunk.self)
         let (endStream, end) = AsyncStream.makeStream(of: TimeInterval.self)
         self.chunks = chunks
         self.end = end
+        let loudness = loudness
         writing = Task.detached(priority: .userInitiated) {
             do {
                 var writer = TrackWriter(sink: try makeSink(url), origin: origin)
+                var shown = 0
                 for await chunk in stream {
                     try writer.append(chunk)
+                    if writer.levels.seconds.count != shown {
+                        shown = writer.levels.seconds.count
+                        loudness.seconds.withLock { $0 = writer.levels.seconds }
+                    }
                 }
                 for await time in endStream {
                     try writer.finish(at: time)
+                    loudness.seconds.withLock { $0 = writer.levels.seconds }
                     break
                 }
             } catch {

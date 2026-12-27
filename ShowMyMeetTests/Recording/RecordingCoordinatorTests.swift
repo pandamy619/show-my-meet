@@ -30,6 +30,7 @@ struct RecordingCoordinatorTests {
             if fails { throw FakeFailure() }
         }
         func follow(_ processes: [UInt32]) { log.append("follow \(processes)") }
+        func levels() -> MeetingLevels { MeetingLevels(microphone: [0.1], app: [0.2]) }
         func stop() { log.append("stop") }
     }
 
@@ -44,6 +45,7 @@ struct RecordingCoordinatorTests {
     private let files: RecordingFiles
     private let apps = FakeApps()
     private let world = World()
+    private let settings: AppSettings
     private let coordinator: RecordingCoordinator
     private var store: LibraryStore { library.store }
 
@@ -54,10 +56,12 @@ struct RecordingCoordinatorTests {
         library = try TemporaryLibrary()
         let files = RecordingFiles(root: library.folder.appending(path: "Meetings"))
         let world = world
+        let settings = AppSettings(defaults: try #require(UserDefaults(suiteName: library.folder.path)))
+        self.settings = settings
         self.files = files
         coordinator = RecordingCoordinator(
             services: RecordingCoordinator.Services(
-                apps: apps, store: library.store, files: files,
+                apps: apps, store: library.store, settings: settings, files: files,
                 microphone: MicrophoneRouter(source: FakeSource()),
                 makeCapture: { meeting, _ in
                     let capture = FakeCapture(files: files, meeting: meeting, fails: world.captureFails)
@@ -81,8 +85,7 @@ struct RecordingCoordinatorTests {
 
     @Test func aRuleRecordsWithoutAsking() async throws {
         let work = try await store.createProject(name: "Work", now: .start)
-        try await store.setRule(
-            bundleID: SourceApp.telegram.bundleID, projectID: work.id, startMode: .automatic)
+        try await store.setRule(.telegram, projectID: work.id, startMode: .automatic)
         await pass(1, with: telegram)
         #expect(coordinator.recordings.map(\.isDraft) == [true], "the first words are recorded before it is a call")
         await pass(10, with: telegram)
@@ -127,7 +130,7 @@ struct RecordingCoordinatorTests {
         #expect(coordinator.recordings.isEmpty)
         let question = try #require(coordinator.questions.first)
         #expect(try await store.meetings().map(\.status) == [.draft])
-        await coordinator.answer(question, keepIn: nil, remember: false)
+        await coordinator.answer(question, keepIn: try await store.inbox(now: .start).id, remember: false)
         #expect(try await store.meetings().map(\.status) == [.completed])
         #expect(try await store.rules().isEmpty)
         #expect(hasAudio(question.meetingID))
@@ -145,7 +148,7 @@ struct RecordingCoordinatorTests {
 
     @Test func aManualAppIsRecordedOnlyByHand() async throws {
         let inbox = try await store.inbox(now: .start)
-        try await store.setRule(bundleID: SourceApp.telegram.bundleID, projectID: inbox.id, startMode: .manual)
+        try await store.setRule(.telegram, projectID: inbox.id, startMode: .manual)
         await pass(5, with: telegram)
         #expect(coordinator.recordings.isEmpty)
         await coordinator.startByHand(telegram)
@@ -188,6 +191,27 @@ struct RecordingCoordinatorTests {
         await coordinator.stopAll()
         #expect(try await store.meetings().map(\.status) == [.completed, .completed])
         #expect(try await store.meetings().allSatisfy { !$0.wasInterrupted && $0.endedAt != nil })
+    }
+
+    @Test func ignoredAppsAreNotNoticedButCanBeRecorded() async throws {
+        settings.ignoredApps = [.telegram]
+        await pass(5, with: telegram)
+        #expect(coordinator.recordings.isEmpty)
+        #expect(coordinator.apps == [telegram])
+        await coordinator.startByHand(telegram)
+        #expect(coordinator.recordings.count == 1)
+    }
+
+    @Test func otherAppsFollowTheSetting() async throws {
+        settings.otherApps = .automatic
+        settings.silence = 30
+        await pass(5, with: telegram)
+        #expect(coordinator.questions.isEmpty)
+        #expect(coordinator.recordings.map(\.isDraft) == [false])
+        #expect(coordinator.levels.values.first?.app == [0.2])
+        await pass(32, with: .fake(.telegram))
+        #expect(coordinator.recordings.isEmpty)
+        #expect(coordinator.levels.isEmpty)
     }
 
     @Test func theTapFollowsTheAppsProcesses() async throws {

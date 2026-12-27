@@ -59,6 +59,7 @@ struct TrackWriter: ~Copyable {
     private let origin: TimeInterval
     private var resampler: Resampler?
     private(set) var frames: Int64 = 0
+    private(set) var levels = TrackLevels()
 
     /// - Parameter origin: the host clock second the meeting began.
     init(sink: any SampleSink, origin: TimeInterval) {
@@ -75,6 +76,7 @@ struct TrackWriter: ~Copyable {
             return
         }
         try sink.write(samples)
+        levels.add(samples)
         frames += Int64(samples.count)
     }
 
@@ -94,7 +96,9 @@ struct TrackWriter: ~Copyable {
         let second = Int64(Self.sampleRate)
         while missing > 0 {
             let count = min(missing, second)
-            try sink.write([Float](repeating: 0, count: Int(count)))
+            let silence = [Float](repeating: 0, count: Int(count))
+            try sink.write(silence)
+            levels.add(silence)
             frames += count
             missing -= count
         }

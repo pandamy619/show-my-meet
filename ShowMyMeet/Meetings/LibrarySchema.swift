@@ -11,6 +11,7 @@ enum LibrarySchemaV1: VersionedSchema {
     final class ProjectRecord {
         @Attribute(.unique) var id: UUID
         var name: String
+        var color: String
         var createdAt: Date
         /// The project meetings go to when no rule names another. There is exactly one and it cannot be deleted.
         var isInbox: Bool
@@ -18,9 +19,10 @@ enum LibrarySchemaV1: VersionedSchema {
         /// Nullify, never cascade: deleting a project must not delete recordings.
         @Relationship(deleteRule: .nullify, inverse: \MeetingRecord.project) var meetings: [MeetingRecord] = []
 
-        init(id: UUID, name: String, createdAt: Date, isInbox: Bool) {
+        init(id: UUID, name: String, color: ProjectColor, createdAt: Date, isInbox: Bool) {
             self.id = id
             self.name = name
+            self.color = color.rawValue
             self.createdAt = createdAt
             self.isInbox = isInbox
         }
@@ -30,12 +32,14 @@ enum LibrarySchemaV1: VersionedSchema {
     final class RoutingRuleRecord {
         /// One rule per app.
         @Attribute(.unique) var bundleID: String
+        var appName: String
         var startMode: String
         var project: ProjectRecord?
 
-        init(bundleID: String, startMode: String, project: ProjectRecord) {
-            self.bundleID = bundleID
-            self.startMode = startMode
+        init(app: SourceApp, startMode: StartMode, project: ProjectRecord) {
+            self.bundleID = app.bundleID
+            self.appName = app.name
+            self.startMode = startMode.rawValue
             self.project = project
         }
     }

@@ -6,6 +6,7 @@ import Foundation
 final class AppContainer {
     let library: LibraryModel
     let recorder: RecordingCoordinator
+    let settings = AppSettings(defaults: .standard)
     private let store: LibraryStore
 
     init() throws {
@@ -18,7 +19,7 @@ final class AppContainer {
         let library = LibraryModel(store: store, files: files)
         recorder = RecordingCoordinator(
             services: RecordingCoordinator.Services(
-                apps: SystemAudioApps(), store: store, files: files, microphone: microphone,
+                apps: SystemAudioApps(), store: store, settings: settings, files: files, microphone: microphone,
                 makeCapture: { meeting, app in
                     MeetingCapture(
                         meeting: meeting, app: ProcessTap(processes: app.processes), microphone: microphone,

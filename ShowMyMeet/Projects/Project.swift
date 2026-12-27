@@ -1,8 +1,14 @@
 import Foundation
 
+/// The colours a project can have. Pink, blue and red are taken: they mean the owner, the others and recording.
+enum ProjectColor: String, Sendable, CaseIterable {
+    case violet, yellow, green, orange, gray
+}
+
 struct Project: Sendable, Identifiable, Equatable {
     let id: UUID
     let name: String
+    let color: ProjectColor
     let isInbox: Bool
 }
 
@@ -17,6 +23,7 @@ enum StartMode: String, Sendable, CaseIterable {
 struct RoutingRule: Sendable, Identifiable, Equatable {
     var id: String { bundleID }
     let bundleID: String
+    let appName: String
     let projectID: UUID
     let startMode: StartMode
 }
@@ -27,12 +34,10 @@ struct Route: Sendable, Equatable {
     let projectID: UUID?
     let startMode: StartMode
 
-    /// An app without a rule: ask, and keep the meeting in the inbox until the owner chooses.
-    static let unknownApp = Route(projectID: nil, startMode: .ask)
-
-    static func resolve(bundleID: String, rules: [RoutingRule]) -> Route {
+    /// - Parameter otherApps: what to do in an app without a rule. Its meetings go to the inbox.
+    static func resolve(bundleID: String, rules: [RoutingRule], otherApps: StartMode) -> Route {
         guard let rule = rules.first(where: { $0.bundleID == bundleID }) else {
-            return .unknownApp
+            return Route(projectID: nil, startMode: otherApps)
         }
         return Route(projectID: rule.projectID, startMode: rule.startMode)
     }

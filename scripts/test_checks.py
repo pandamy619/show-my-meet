@@ -96,8 +96,8 @@ class CheckTests(unittest.TestCase):
 
     def test_privacy_manifest(self):
         self.assertEqual(check_privacy_manifest.run_checks(self.root), [])
-        self.add_source("let settings = UserDefaults.standard\n")
-        self.assertTrue(any("UserDefaults" in error for error in check_privacy_manifest.run_checks(self.root)))
+        self.add_source("let key = URLResourceKey.contentModificationDateKey\n")
+        self.assertTrue(any("FileTimestamp" in error for error in check_privacy_manifest.run_checks(self.root)))
 
 
 if __name__ == "__main__":

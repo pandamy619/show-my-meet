@@ -1,29 +1,91 @@
 import SwiftUI
 
 struct MainWindow: View {
+    enum Page: Hashable {
+        case project(UUID)
+        case meeting(UUID)
+    }
+
     static let id = "main"
 
     let recorder: RecordingCoordinator
     @Bindable var library: LibraryModel
-    @State private var selected: UUID?
-    @State private var newProject = ""
-    @State private var isAddingProject = false
+    @State private var page: Page?
 
     var body: some View {
         NavigationSplitView {
-            List(library.projects, selection: $selected) { project in
-                Text(project.displayName).badge(library.meetings(in: project.id).count)
-            }
-            .toolbar {
-                Button("New Project", systemImage: "plus") { isAddingProject = true }
-            }
+            Sidebar(recorder: recorder, library: library, page: $page)
+                .navigationSplitViewColumnWidth(min: 220, ideal: 256, max: 360)
         } detail: {
-            VStack(alignment: .leading, spacing: 0) {
-                RecordingBar(recorder: recorder, library: library)
-                if let project = library.projects.first(where: { $0.id == selected ?? library.inboxID }) {
-                    ProjectDetail(project: project, library: library)
+            detail
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .background(Color(.Theme.background))
+        }
+        .foregroundStyle(Color(.Theme.textPrimary))
+        .frame(minWidth: 960, minHeight: 600)
+        .navigationTitle("Show My Meet")
+        .toolbar(removing: .title)
+        .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
+        .alert("The change was not saved", isPresented: $library.hasFailed) {}
+    }
+
+    @ViewBuilder private var detail: some View {
+        switch page {
+        case .meeting(let id):
+            if let meeting = library.meetings.first(where: { $0.id == id }) {
+                MeetingPage(meeting: meeting, recorder: recorder, library: library).id(id)
+            } else {
+                projectPage(library.inboxID)
+            }
+        case .project(let id):
+            projectPage(id)
+        case nil:
+            projectPage(library.inboxID)
+        }
+    }
+
+    @ViewBuilder private func projectPage(_ id: UUID?) -> some View {
+        if let project = library.projects.first(where: { $0.id == id }) {
+            ProjectPage(project: project, recorder: recorder, library: library, page: $page)
+        }
+    }
+}
+
+private struct Sidebar: View {
+    let recorder: RecordingCoordinator
+    let library: LibraryModel
+    @Binding var page: MainWindow.Page?
+    @State private var collapsed: Set<UUID> = []
+    @State private var isAddingProject = false
+    @State private var newProject = ""
+
+    var body: some View {
+        List(selection: $page) {
+            if !recorder.recordings.isEmpty {
+                Section("Happening now") {
+                    ForEach(recorder.recordings) { recording in
+                        nowRow(recording).tag(MainWindow.Page.meeting(recording.id))
+                    }
                 }
             }
+            Section {
+                ForEach(library.projects) { project in
+                    projectRow(project)
+                }
+            } header: {
+                HStack {
+                    Text("Projects")
+                    Spacer()
+                    Button("New Project", systemImage: "plus") { isAddingProject = true }
+                        .labelStyle(.iconOnly).buttonStyle(.plain)
+                }
+            }
+        }
+        .listStyle(.sidebar)
+        .safeAreaInset(edge: .bottom) {
+            Label("Sound stays on this Mac", systemImage: "lock")
+                .font(.callout).foregroundStyle(Color(.Theme.textSecondary))
+                .frame(maxWidth: .infinity, alignment: .leading).padding(16)
         }
         .alert("New Project", isPresented: $isAddingProject) {
             TextField("Name", text: $newProject)
@@ -34,134 +96,45 @@ struct MainWindow: View {
             }
             Button("Cancel", role: .cancel) { newProject = "" }
         }
-        .alert("The change was not saved", isPresented: $library.hasFailed) {}
     }
-}
 
-/// What is happening now: questions, recordings and whose call hears the microphone.
-private struct RecordingBar: View {
-    let recorder: RecordingCoordinator
-    let library: LibraryModel
-
-    var body: some View {
-        VStack(alignment: .leading) {
-            if let app = recorder.failedApp {
-                Label("Cannot record \(app.name)", systemImage: "exclamationmark.triangle")
-            }
-            ForEach(recorder.questions) { question in
-                HStack {
-                    Text("Record the call in \(question.app.name)?")
-                    Spacer()
-                    Menu("Choose") { QuestionButtons(question: question, recorder: recorder, library: library) }
-                        .fixedSize()
-                }
-            }
-            ForEach(recorder.recordings) { recording in
-                HStack {
-                    Label(recording.app.source.name, systemImage: "record.circle")
-                    Text(recording.startedAt, style: .timer).monospacedDigit().foregroundStyle(.secondary)
-                    Spacer()
-                    if recorder.recordings.count > 1 {
-                        Toggle(
-                            "I am speaking here",
-                            isOn: Binding(
-                                get: { recorder.speakingIn == recording.id },
-                                set: { _ in Task { await recorder.speak(in: recording.id) } }))
-                    }
-                    Button("Stop") { Task { await recorder.stop(recording.id) } }
-                }
-            }
-        }
-        .padding(recorder.recordings.isEmpty && recorder.questions.isEmpty && recorder.failedApp == nil ? 0 : 12)
-    }
-}
-
-private struct ProjectDetail: View {
-    let project: Project
-    let library: LibraryModel
-    @State private var name = ""
-    @State private var isRenaming = false
-    @State private var isDeleting = false
-    @State private var meetingToDelete: Meeting?
-
-    var body: some View {
-        List {
-            ForEach(library.meetings(in: project.id)) { meeting in
-                MeetingRow(meeting: meeting)
-                    .contextMenu {
-                        Menu("Move to") {
-                            ForEach(library.projects.filter { $0.id != project.id }) { other in
-                                Button(other.displayName) { Task { await library.move(meeting, to: other.id) } }
-                            }
-                        }
-                        Button("Delete…", role: .destructive) { meetingToDelete = meeting }
-                            .disabled(meeting.status == .draft || meeting.status == .recording)
-                    }
-            }
-            if !library.rules(of: project.id).isEmpty {
-                Section("Apps recorded to this project") {
-                    ForEach(library.rules(of: project.id)) { rule in
-                        HStack {
-                            Text(rule.bundleID)
-                            Spacer()
-                            Button("Remove") { Task { await library.deleteRule(rule) } }
-                        }
-                    }
-                }
-            }
-        }
-        .overlay {
-            if library.meetings(in: project.id).isEmpty {
-                ContentUnavailableView("No meetings yet", systemImage: "person.wave.2")
-            }
-        }
-        .navigationTitle(project.displayName)
-        .toolbar {
-            if !project.isInbox {
-                Button("Rename…") {
-                    name = project.name
-                    isRenaming = true
-                }
-                Button("Delete Project…") { isDeleting = true }
-            }
-        }
-        .alert("Rename Project", isPresented: $isRenaming) {
-            TextField("Name", text: $name)
-            Button("Rename") { Task { await library.rename(project, to: name) } }
-            Button("Cancel", role: .cancel) {}
-        }
-        .confirmationDialog("Delete the project? Its meetings move to the inbox.", isPresented: $isDeleting) {
-            Button("Delete Project", role: .destructive) { Task { await library.delete(project) } }
-        }
-        .confirmationDialog(
-            "Delete the meeting and its audio? This cannot be undone.",
-            isPresented: Binding(get: { meetingToDelete != nil }, set: { if !$0 { meetingToDelete = nil } }),
-            presenting: meetingToDelete
-        ) { meeting in
-            Button("Delete Meeting", role: .destructive) { Task { await library.delete(meeting) } }
-        }
-    }
-}
-
-private struct MeetingRow: View {
-    let meeting: Meeting
-
-    var body: some View {
-        HStack {
-            VStack(alignment: .leading) {
-                Text(meeting.title)
-                Text(meeting.startedAt, format: .dateTime.day().month().hour().minute())
-                    .font(.caption).foregroundStyle(.secondary)
-            }
+    private func nowRow(_ recording: ActiveRecording) -> some View {
+        HStack(spacing: 8) {
+            Circle().fill(Color(.Theme.alert)).frame(width: 8, height: 8).accessibilityLabel(Text("Recording"))
+            Text(library.meetings.first { $0.id == recording.id }?.title ?? recording.app.source.name).lineLimit(1)
             Spacer()
-            if meeting.wasInterrupted {
-                Label("Interrupted", systemImage: "exclamationmark.triangle").foregroundStyle(.secondary)
-            } else if let endedAt = meeting.endedAt {
-                Text(
-                    Duration.seconds(endedAt.timeIntervalSince(meeting.startedAt)),
-                    format: .time(pattern: .minuteSecond)
-                )
-                .monospacedDigit().foregroundStyle(.secondary)
+            Text(verbatim: MeetingClock.text(recorder.now.timeIntervalSince(recording.startedAt)))
+                .monospacedDigit().foregroundStyle(Color(.Theme.textSecondary))
+        }
+    }
+
+    @ViewBuilder private func projectRow(_ project: Project) -> some View {
+        let live = Set(recorder.recordings.map(\.id))
+        let meetings = library.meetings(in: project.id).filter { !live.contains($0.id) }
+        let label = Label {
+            Text(project.displayName)
+        } icon: {
+            ProjectMark(project: project)
+        }
+        if meetings.isEmpty {
+            label.tag(MainWindow.Page.project(project.id))
+        } else {
+            DisclosureGroup(
+                isExpanded: Binding(
+                    get: { !collapsed.contains(project.id) },
+                    set: { if $0 { collapsed.remove(project.id) } else { collapsed.insert(project.id) } })
+            ) {
+                ForEach(meetings) { meeting in
+                    HStack {
+                        Text(meeting.title).lineLimit(1)
+                        Spacer()
+                        Text(meeting.startedAt, format: .dateTime.day().month(.abbreviated))
+                            .foregroundStyle(Color(.Theme.textSecondary))
+                    }
+                    .tag(MainWindow.Page.meeting(meeting.id))
+                }
+            } label: {
+                label.badge(project.isInbox ? meetings.count : 0).tag(MainWindow.Page.project(project.id))
             }
         }
     }

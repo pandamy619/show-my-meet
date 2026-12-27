@@ -7,21 +7,33 @@ struct ShowMyMeetApp: App {
     var body: some Scene {
         MenuBarExtra {
             if let container = delegate.container {
-                MenuBarMenu(recorder: container.recorder, library: container.library)
+                MenuBarPanel(recorder: container.recorder, library: container.library)
             } else {
-                Text("Your meetings cannot be opened. Nothing was changed.")
-                Button("Quit Show My Meet") { NSApp.terminate(nil) }
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("Your meetings cannot be opened. Nothing was changed.")
+                    Button("Quit") { NSApp.terminate(nil) }.buttonStyle(.regular)
+                }
+                .padding(16).frame(width: 350, alignment: .leading)
             }
         } label: {
             MenuBarIcon(recorder: delegate.container?.recorder)
         }
+        .menuBarExtraStyle(.window)
 
         Window("Show My Meet", id: MainWindow.id) {
             if let container = delegate.container {
                 MainWindow(recorder: container.recorder, library: container.library)
             }
         }
-        .defaultSize(width: 860, height: 560)
+        .windowStyle(.hiddenTitleBar)
+        .defaultSize(width: 1280, height: 820)
         .defaultLaunchBehavior(.suppressed)
+
+        Settings {
+            if let container = delegate.container {
+                SettingsWindow(
+                    recorder: container.recorder, library: container.library, settings: container.settings)
+            }
+        }
     }
 }

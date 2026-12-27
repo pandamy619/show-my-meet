@@ -26,6 +26,7 @@ final class RecordingCoordinator {
     struct Services {
         let apps: any AudioAppListing
         let store: LibraryStore
+        let settings: AppSettings
         let files: RecordingFiles
         let microphone: MicrophoneRouter
         let makeCapture: @MainActor (UUID, AudioApp) -> any MeetingCapturing
@@ -39,6 +40,10 @@ final class RecordingCoordinator {
     private(set) var questions: [RecordingQuestion] = []
     /// The meeting the microphone belongs to, when several are recorded.
     private(set) var speakingIn: UUID?
+    /// The loudness of the running recordings, once a second.
+    private(set) var levels: [UUID: MeetingLevels] = [:]
+    /// The time of the last look at the apps, for running clocks.
+    private(set) var now: Date
     /// The last recording could not start. Cleared by the next one that does.
     private(set) var failedApp: SourceApp?
     /// Called after meetings were added, changed or removed.
@@ -53,17 +58,24 @@ final class RecordingCoordinator {
 
     init(services: Services) {
         self.services = services
+        now = services.now()
     }
 
     /// Looks at the apps once. Called every half second by `run`.
     func tick() async {
         apps = await services.apps.current()
-        for event in detector.update(apps, at: services.now()) {
+        now = services.now()
+        detector.timing.silence = TimeInterval(services.settings.silence)
+        let watched = apps.filter { !services.settings.ignores($0.source) }
+        for event in detector.update(watched, at: now) {
             await handle(event)
         }
         for recording in recordings {
             if let app = apps.first(where: { $0.id == recording.app.id }) {
                 await captures[recording.id]?.follow(app.processes)
+            }
+            if let capture = captures[recording.id] {
+                levels[recording.id] = await capture.levels()
             }
         }
         await followFrontmostApp()
@@ -100,19 +112,16 @@ final class RecordingCoordinator {
 
     /// The owner's answer to a call in an app without a rule.
     /// - Parameter remember: make it a rule for the app.
-    func answer(_ question: RecordingQuestion, keepIn projectID: UUID?, remember: Bool) async {
+    func answer(_ question: RecordingQuestion, keepIn projectID: UUID, remember: Bool) async {
         guard questions.contains(question) else {
             return
         }
         questions.removeAll { $0 == question }
         let id = question.meetingID
         await save {
-            if let projectID {
-                try await self.services.store.moveMeeting(id, to: projectID)
-                if remember {
-                    try await self.services.store.setRule(
-                        bundleID: question.app.bundleID, projectID: projectID, startMode: .automatic)
-                }
+            try await self.services.store.moveMeeting(id, to: projectID)
+            if remember {
+                try await self.services.store.setRule(question.app, projectID: projectID, startMode: .automatic)
             }
         }
         if let endedAt = ended.removeValue(forKey: id) {
@@ -192,11 +201,12 @@ final class RecordingCoordinator {
 
     private func route(for app: SourceApp) async -> Route {
         do {
-            return Route.resolve(bundleID: app.bundleID, rules: try await services.store.rules())
+            return Route.resolve(
+                bundleID: app.bundleID, rules: try await services.store.rules(), otherApps: services.settings.otherApps)
         } catch {
             // Without the rules nothing is recorded silently: ask.
             AppLogger.library.error("Cannot read the rules: \(String(describing: error), privacy: .private)")
-            return .unknownApp
+            return Route(projectID: nil, startMode: .ask)
         }
     }
 
@@ -237,6 +247,7 @@ final class RecordingCoordinator {
             return
         }
         recordings.removeAll { $0.id == recording.id }
+        levels[recording.id] = nil
         let endedAt = services.now()
         await captures.removeValue(forKey: recording.id)?.stop()
         if speakingIn == recording.id {

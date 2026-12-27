@@ -67,10 +67,10 @@ custom_rules:
         (?!\s*\.\s*(shared\s*\.\s*(runningApplications|frontmostApplication|notificationCenter|icon|urlForApplication)
         |[a-z][A-Za-z0-9_]*Notification)(?![A-Za-z0-9_]))
       # A member or call whose first word is `open`, unless it is one of the app's own names.
-      | \.\s*`?(?!(open|openStore|openWindow)(?![A-Za-z0-9_]))
+      | \.\s*`?(?!(open|openStore|openWindow|openSettings)(?![A-Za-z0-9_]))
         (?!(?<=[^.A-Za-z0-9_]SMAppService\s{0,40}\.\s{0,40})openSystemSettingsLoginItems(?![A-Za-z0-9_]))
         open([A-Z0-9_][A-Za-z0-9_]*)?(?![A-Za-z0-9_])
-      | (?<![A-Za-z0-9_.`])(?<!func\s{1,8})`?(?!(open|openStore|openWindow)(?![A-Za-z0-9_]))
+      | (?<![A-Za-z0-9_.`])(?<!func\s{1,8})`?(?!(open|openStore|openWindow|openSettings)(?![A-Za-z0-9_]))
         open([A-Z0-9_][A-Za-z0-9_]*)?`?\s*[({]
     message: "Meeting data must not leave the app: no opening URLs, files or apps, NSWorkspace beyond its read-only
       members, sharing, XPC, Spotlight, Handoff, Apple events, Launch Services, lookups by name or loading from URLs."

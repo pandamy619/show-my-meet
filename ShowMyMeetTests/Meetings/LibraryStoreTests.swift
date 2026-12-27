@@ -41,7 +41,7 @@ struct LibraryStoreTests {
     @Test func deletingAProjectKeepsItsMeetingsAndDropsItsRules() async throws {
         let inbox = try await store.inbox(now: .start)
         let work = try await store.createProject(name: "Work", now: .start)
-        try await store.setRule(bundleID: "a", projectID: work.id, startMode: .automatic)
+        try await store.setRule(.telegram, projectID: work.id, startMode: .automatic)
         let id = UUID()
         try await store.addDraft(id, app: .telegram, title: "Call", projectID: work.id, now: .start)
         try await store.deleteProject(work.id, now: .start)
@@ -55,7 +55,7 @@ struct LibraryStoreTests {
         let before = try await store.meetings()
         await #expect(throws: Boom.self) {
             try await store.write { context in
-                context.insert(ProjectRecord(id: UUID(), name: "Half", createdAt: .start, isInbox: false))
+                context.insert(ProjectRecord(id: UUID(), name: "Half", color: .gray, createdAt: .start, isInbox: false))
                 for meeting in try context.fetch(FetchDescriptor<MeetingRecord>()) {
                     context.delete(meeting)
                 }
@@ -69,15 +69,31 @@ struct LibraryStoreTests {
         #expect(try await after.meetings() == before)
     }
 
+    @Test func newProjectsGetDifferentColours() async throws {
+        for name in ["A", "B", "C", "D", "E", "F"] {
+            _ = try await store.createProject(name: name, now: .start)
+        }
+        let projects = try await store.projects()
+        #expect(projects.prefix(5).map(\.color) == ProjectColor.allCases)
+        #expect(projects.last?.color == .violet)
+        let first = try #require(projects.first)
+        try await store.setColor(.orange, of: first.id)
+        #expect(try await library.reopened().projects().first?.color == .orange)
+    }
+
     @Test func oneRulePerApp() async throws {
         let one = try await store.createProject(name: "One", now: .start)
         let two = try await store.createProject(name: "Two", now: .start)
-        try await store.setRule(bundleID: "a", projectID: one.id, startMode: .ask)
-        try await store.setRule(bundleID: "a", projectID: two.id, startMode: .automatic)
+        try await store.setRule(.telegram, projectID: one.id, startMode: .ask)
+        try await store.setRule(.telegram, projectID: two.id, startMode: .automatic)
         #expect(
-            try await store.rules() == [RoutingRule(bundleID: "a", projectID: two.id, startMode: .automatic)])
-        try await store.deleteRule(bundleID: "a")
-        try await store.deleteRule(bundleID: "a")
+            try await store.rules() == [
+                RoutingRule(
+                    bundleID: SourceApp.telegram.bundleID, appName: "Telegram", projectID: two.id, startMode: .automatic
+                )
+            ])
+        try await store.deleteRule(bundleID: SourceApp.telegram.bundleID)
+        try await store.deleteRule(bundleID: SourceApp.telegram.bundleID)
         #expect(try await store.rules().isEmpty)
     }
 
