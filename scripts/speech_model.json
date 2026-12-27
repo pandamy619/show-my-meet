@@ -1,108 +1,214 @@
 {
-  "repository": "FluidInference/nemotron-labs-unified-asr-0.6b-coreml",
-  "revision": "bd13ddde81d3134719c520845346b3252daf3175",
-  "files": [
+  "models": [
     {
-      "source": "coreml/nemotron_unified_encoder_streaming_70_2_5_int8.mlmodelc/analytics/coremldata.bin",
-      "file": "nemotron_unified_encoder_streaming_70_2_5_int8.mlmodelc/analytics/coremldata.bin",
-      "size": 243,
-      "sha256": "ecc06eb0199c59802b50d02868a41392a629f5f6b4004a238ce4d4fd9e81f29f"
+      "repository": "FluidInference/nemotron-labs-unified-asr-0.6b-coreml",
+      "revision": "bd13ddde81d3134719c520845346b3252daf3175",
+      "files": [
+        {
+          "source": "coreml/nemotron_unified_encoder_streaming_70_2_5_int8.mlmodelc/analytics/coremldata.bin",
+          "file": "nemotron_unified_encoder_streaming_70_2_5_int8.mlmodelc/analytics/coremldata.bin",
+          "size": 243,
+          "sha256": "ecc06eb0199c59802b50d02868a41392a629f5f6b4004a238ce4d4fd9e81f29f"
+        },
+        {
+          "source": "coreml/nemotron_unified_encoder_streaming_70_2_5_int8.mlmodelc/coremldata.bin",
+          "file": "nemotron_unified_encoder_streaming_70_2_5_int8.mlmodelc/coremldata.bin",
+          "size": 559,
+          "sha256": "5767297bf220f4c57039421631b6dffb9749fbebcfc4990de04a5a6233a730e3"
+        },
+        {
+          "source": "coreml/nemotron_unified_encoder_streaming_70_2_5_int8.mlmodelc/metadata.json",
+          "file": "nemotron_unified_encoder_streaming_70_2_5_int8.mlmodelc/metadata.json",
+          "size": 3394,
+          "sha256": "09a2349f81e8c22829a034df25350c4d969771ed4faf2198836e5d72affc3e96"
+        },
+        {
+          "source": "coreml/nemotron_unified_encoder_streaming_70_2_5_int8.mlmodelc/model.mil",
+          "file": "nemotron_unified_encoder_streaming_70_2_5_int8.mlmodelc/model.mil",
+          "size": 906091,
+          "sha256": "cb2893ce47c09f7742d28dbe4d5199d97a572c8698b5d5d0864e9047e002b38a"
+        },
+        {
+          "source": "coreml/nemotron_unified_encoder_streaming_70_2_5_int8.mlmodelc/weights/weight.bin",
+          "file": "nemotron_unified_encoder_streaming_70_2_5_int8.mlmodelc/weights/weight.bin",
+          "size": 594120320,
+          "sha256": "6956eda121ca947bbe094df7eb8ca79fcc14a673aa3412b3ac437377291a9ae9"
+        },
+        {
+          "source": "coreml/nemotron_unified_decoder.mlmodelc/analytics/coremldata.bin",
+          "file": "nemotron_unified_decoder.mlmodelc/analytics/coremldata.bin",
+          "size": 243,
+          "sha256": "93b62b4a28bf99a52f496dff2b25022d907ded1918936490ed83f0493edbd01b"
+        },
+        {
+          "source": "coreml/nemotron_unified_decoder.mlmodelc/coremldata.bin",
+          "file": "nemotron_unified_decoder.mlmodelc/coremldata.bin",
+          "size": 564,
+          "sha256": "9f5ae02afe1022a82c0cddbf3a48ceca947e9e34c33b28b3ce216dbe0b8297ad"
+        },
+        {
+          "source": "coreml/nemotron_unified_decoder.mlmodelc/metadata.json",
+          "file": "nemotron_unified_decoder.mlmodelc/metadata.json",
+          "size": 3445,
+          "sha256": "70664a31626b36eda11becaa4b3b378efb7d368405b3eedb075cc4b5fa46f11e"
+        },
+        {
+          "source": "coreml/nemotron_unified_decoder.mlmodelc/model.mil",
+          "file": "nemotron_unified_decoder.mlmodelc/model.mil",
+          "size": 13106,
+          "sha256": "9c89bbd4cc33f55e3a04526e8f17e1dd6952fe2720c65bd61692dd4dec8a0349"
+        },
+        {
+          "source": "coreml/nemotron_unified_decoder.mlmodelc/weights/weight.bin",
+          "file": "nemotron_unified_decoder.mlmodelc/weights/weight.bin",
+          "size": 18360832,
+          "sha256": "ba1e400896aa4ba2e6fa989322401c38948a0c82cbc94d54bc7d2324d4a1acab"
+        },
+        {
+          "source": "coreml/nemotron_unified_joint_decision_single_step.mlmodelc/analytics/coremldata.bin",
+          "file": "nemotron_unified_joint_decision_single_step.mlmodelc/analytics/coremldata.bin",
+          "size": 243,
+          "sha256": "07dc3bb72c56aa7aa0e43173a4f89bf8474f28b110395a4123b266ace6526794"
+        },
+        {
+          "source": "coreml/nemotron_unified_joint_decision_single_step.mlmodelc/coremldata.bin",
+          "file": "nemotron_unified_joint_decision_single_step.mlmodelc/coremldata.bin",
+          "size": 560,
+          "sha256": "8148c3f4980957565f5bbe05cff27f20c38f9e79b23c3bac19c0c218901c92ec"
+        },
+        {
+          "source": "coreml/nemotron_unified_joint_decision_single_step.mlmodelc/metadata.json",
+          "file": "nemotron_unified_joint_decision_single_step.mlmodelc/metadata.json",
+          "size": 3262,
+          "sha256": "7cfe900ed38b8e564809b0972801741af1e93a267d491cf8a6b0e246b28c38c2"
+        },
+        {
+          "source": "coreml/nemotron_unified_joint_decision_single_step.mlmodelc/model.mil",
+          "file": "nemotron_unified_joint_decision_single_step.mlmodelc/model.mil",
+          "size": 9613,
+          "sha256": "6885efe2bffe960ac1220d89d6dca61e4eb5c09e454fcc8250d8cace3ab13fa5"
+        },
+        {
+          "source": "coreml/nemotron_unified_joint_decision_single_step.mlmodelc/weights/weight.bin",
+          "file": "nemotron_unified_joint_decision_single_step.mlmodelc/weights/weight.bin",
+          "size": 7384000,
+          "sha256": "2b69d8d77dbd0b57f949a2ca705ff49c179a65c241241a98bb16fa5a4e6e6acc"
+        },
+        {
+          "source": "coreml/vocab.json",
+          "file": "vocab.json",
+          "size": 67489,
+          "sha256": "09ae4e49089dd601216ec052dd8bbd474a3709db6e332478ce6a54e47da2ad22"
+        },
+        {
+          "source": "LICENSE.md",
+          "file": "LICENSE.md",
+          "size": 2845,
+          "sha256": "222d7f77ca2f2c26bf45156776b6d70207a9f963b3d9ff43e659684c1ddd4895"
+        }
+      ]
     },
     {
-      "source": "coreml/nemotron_unified_encoder_streaming_70_2_5_int8.mlmodelc/coremldata.bin",
-      "file": "nemotron_unified_encoder_streaming_70_2_5_int8.mlmodelc/coremldata.bin",
-      "size": 559,
-      "sha256": "5767297bf220f4c57039421631b6dffb9749fbebcfc4990de04a5a6233a730e3"
-    },
-    {
-      "source": "coreml/nemotron_unified_encoder_streaming_70_2_5_int8.mlmodelc/metadata.json",
-      "file": "nemotron_unified_encoder_streaming_70_2_5_int8.mlmodelc/metadata.json",
-      "size": 3394,
-      "sha256": "09a2349f81e8c22829a034df25350c4d969771ed4faf2198836e5d72affc3e96"
-    },
-    {
-      "source": "coreml/nemotron_unified_encoder_streaming_70_2_5_int8.mlmodelc/model.mil",
-      "file": "nemotron_unified_encoder_streaming_70_2_5_int8.mlmodelc/model.mil",
-      "size": 906091,
-      "sha256": "cb2893ce47c09f7742d28dbe4d5199d97a572c8698b5d5d0864e9047e002b38a"
-    },
-    {
-      "source": "coreml/nemotron_unified_encoder_streaming_70_2_5_int8.mlmodelc/weights/weight.bin",
-      "file": "nemotron_unified_encoder_streaming_70_2_5_int8.mlmodelc/weights/weight.bin",
-      "size": 594120320,
-      "sha256": "6956eda121ca947bbe094df7eb8ca79fcc14a673aa3412b3ac437377291a9ae9"
-    },
-    {
-      "source": "coreml/nemotron_unified_decoder.mlmodelc/analytics/coremldata.bin",
-      "file": "nemotron_unified_decoder.mlmodelc/analytics/coremldata.bin",
-      "size": 243,
-      "sha256": "93b62b4a28bf99a52f496dff2b25022d907ded1918936490ed83f0493edbd01b"
-    },
-    {
-      "source": "coreml/nemotron_unified_decoder.mlmodelc/coremldata.bin",
-      "file": "nemotron_unified_decoder.mlmodelc/coremldata.bin",
-      "size": 564,
-      "sha256": "9f5ae02afe1022a82c0cddbf3a48ceca947e9e34c33b28b3ce216dbe0b8297ad"
-    },
-    {
-      "source": "coreml/nemotron_unified_decoder.mlmodelc/metadata.json",
-      "file": "nemotron_unified_decoder.mlmodelc/metadata.json",
-      "size": 3445,
-      "sha256": "70664a31626b36eda11becaa4b3b378efb7d368405b3eedb075cc4b5fa46f11e"
-    },
-    {
-      "source": "coreml/nemotron_unified_decoder.mlmodelc/model.mil",
-      "file": "nemotron_unified_decoder.mlmodelc/model.mil",
-      "size": 13106,
-      "sha256": "9c89bbd4cc33f55e3a04526e8f17e1dd6952fe2720c65bd61692dd4dec8a0349"
-    },
-    {
-      "source": "coreml/nemotron_unified_decoder.mlmodelc/weights/weight.bin",
-      "file": "nemotron_unified_decoder.mlmodelc/weights/weight.bin",
-      "size": 18360832,
-      "sha256": "ba1e400896aa4ba2e6fa989322401c38948a0c82cbc94d54bc7d2324d4a1acab"
-    },
-    {
-      "source": "coreml/nemotron_unified_joint_decision_single_step.mlmodelc/analytics/coremldata.bin",
-      "file": "nemotron_unified_joint_decision_single_step.mlmodelc/analytics/coremldata.bin",
-      "size": 243,
-      "sha256": "07dc3bb72c56aa7aa0e43173a4f89bf8474f28b110395a4123b266ace6526794"
-    },
-    {
-      "source": "coreml/nemotron_unified_joint_decision_single_step.mlmodelc/coremldata.bin",
-      "file": "nemotron_unified_joint_decision_single_step.mlmodelc/coremldata.bin",
-      "size": 560,
-      "sha256": "8148c3f4980957565f5bbe05cff27f20c38f9e79b23c3bac19c0c218901c92ec"
-    },
-    {
-      "source": "coreml/nemotron_unified_joint_decision_single_step.mlmodelc/metadata.json",
-      "file": "nemotron_unified_joint_decision_single_step.mlmodelc/metadata.json",
-      "size": 3262,
-      "sha256": "7cfe900ed38b8e564809b0972801741af1e93a267d491cf8a6b0e246b28c38c2"
-    },
-    {
-      "source": "coreml/nemotron_unified_joint_decision_single_step.mlmodelc/model.mil",
-      "file": "nemotron_unified_joint_decision_single_step.mlmodelc/model.mil",
-      "size": 9613,
-      "sha256": "6885efe2bffe960ac1220d89d6dca61e4eb5c09e454fcc8250d8cace3ab13fa5"
-    },
-    {
-      "source": "coreml/nemotron_unified_joint_decision_single_step.mlmodelc/weights/weight.bin",
-      "file": "nemotron_unified_joint_decision_single_step.mlmodelc/weights/weight.bin",
-      "size": 7384000,
-      "sha256": "2b69d8d77dbd0b57f949a2ca705ff49c179a65c241241a98bb16fa5a4e6e6acc"
-    },
-    {
-      "source": "coreml/vocab.json",
-      "file": "vocab.json",
-      "size": 67489,
-      "sha256": "09ae4e49089dd601216ec052dd8bbd474a3709db6e332478ce6a54e47da2ad22"
-    },
-    {
-      "source": "LICENSE.md",
-      "file": "LICENSE.md",
-      "size": 2845,
-      "sha256": "222d7f77ca2f2c26bf45156776b6d70207a9f963b3d9ff43e659684c1ddd4895"
+      "repository": "FluidInference/speaker-diarization-coreml",
+      "revision": "7eab74f3463c736418d0eb10296261ae581146c9",
+      "files": [
+        {
+          "source": "Segmentation.mlmodelc/coremldata.bin",
+          "file": "voices/Segmentation.mlmodelc/coremldata.bin",
+          "size": 812,
+          "sha256": "ea51481b8bd3e496ad3cf16f066ddaa37f20e8772eaac76b3393c28de20e06bc"
+        },
+        {
+          "source": "Segmentation.mlmodelc/metadata.json",
+          "file": "voices/Segmentation.mlmodelc/metadata.json",
+          "size": 3410,
+          "sha256": "88dbf0b07208fe142e1729c2b4c974ad3599fcb2ae5d5f18fce782b225384124"
+        },
+        {
+          "source": "Segmentation.mlmodelc/model.mil",
+          "file": "voices/Segmentation.mlmodelc/model.mil",
+          "size": 43063,
+          "sha256": "d37e4ce30b406a6b34f765f769b9baed3178cc0c2b2e299c641daa43a052dd3f"
+        },
+        {
+          "source": "Segmentation.mlmodelc/analytics/coremldata.bin",
+          "file": "voices/Segmentation.mlmodelc/analytics/coremldata.bin",
+          "size": 243,
+          "sha256": "64265f8e7ad41a5f68d630c15288c2499cca5892ad49e20096819cdeac004cdb"
+        },
+        {
+          "source": "Segmentation.mlmodelc/weights/weight.bin",
+          "file": "voices/Segmentation.mlmodelc/weights/weight.bin",
+          "size": 5959360,
+          "sha256": "c3189a64946c75bc24fcb98afe89ad78c52bdbadfdf65e857fb1b81e2cc9fbb2"
+        },
+        {
+          "source": "FBank.mlmodelc/coremldata.bin",
+          "file": "voices/FBank.mlmodelc/coremldata.bin",
+          "size": 853,
+          "sha256": "57ac436bb0671cbb5527a339134d695f752eb77f7a18966b93c6835335595759"
+        },
+        {
+          "source": "FBank.mlmodelc/metadata.json",
+          "file": "voices/FBank.mlmodelc/metadata.json",
+          "size": 3409,
+          "sha256": "2623785f5d186893b82d01e84aa33a7704ef763c3309e02055f22dc9d871ce9a"
+        },
+        {
+          "source": "FBank.mlmodelc/model.mil",
+          "file": "voices/FBank.mlmodelc/model.mil",
+          "size": 15667,
+          "sha256": "27aaeb21569e81bdbe2eef87789f50a37cfea800039bd134448a9417de2f30ed"
+        },
+        {
+          "source": "FBank.mlmodelc/analytics/coremldata.bin",
+          "file": "voices/FBank.mlmodelc/analytics/coremldata.bin",
+          "size": 243,
+          "sha256": "0e8bd3a8b82ac123580989f490e4d9245127c535857630b543311268accc3f0a"
+        },
+        {
+          "source": "FBank.mlmodelc/weights/weight.bin",
+          "file": "voices/FBank.mlmodelc/weights/weight.bin",
+          "size": 1776896,
+          "sha256": "9e83fdd3ea78064b078069e4d9141603c61c47a27fd19e7e3142ff7476f8db36"
+        },
+        {
+          "source": "Embedding.mlmodelc/coremldata.bin",
+          "file": "voices/Embedding.mlmodelc/coremldata.bin",
+          "size": 704,
+          "sha256": "4a705bac27d151d9642f37609296042a15602a42253039e0921dc9e75da7e004"
+        },
+        {
+          "source": "Embedding.mlmodelc/metadata.json",
+          "file": "voices/Embedding.mlmodelc/metadata.json",
+          "size": 2818,
+          "sha256": "1854371eb6b438fb8aeac96afb45c999af7902581c06afdfcd7ff3cb1ce66be5"
+        },
+        {
+          "source": "Embedding.mlmodelc/model.mil",
+          "file": "voices/Embedding.mlmodelc/model.mil",
+          "size": 78432,
+          "sha256": "22fa958aef72a561c21f874a07cbdcd30fdf40ee961c0bc2fb67c119273b46d3"
+        },
+        {
+          "source": "Embedding.mlmodelc/analytics/coremldata.bin",
+          "file": "voices/Embedding.mlmodelc/analytics/coremldata.bin",
+          "size": 243,
+          "sha256": "8d6706436639b53830b4dbe8aaf9c9a843f7f582d63e16f3cb8bb7c6ccd58682"
+        },
+        {
+          "source": "Embedding.mlmodelc/weights/weight.bin",
+          "file": "voices/Embedding.mlmodelc/weights/weight.bin",
+          "size": 13412288,
+          "sha256": "99356b2985b8d43880a657024d941d450b38820451ccff903f76ed4e52d1868b"
+        },
+        {
+          "source": "NOTICE.md",
+          "file": "voices/NOTICE.md",
+          "size": 4247,
+          "sha256": "d8e53d399c5345cabc4763732ba096e7e18ff42c861d57b73edb73b0c9ce9356"
+        }
+      ]
     }
   ]
 }

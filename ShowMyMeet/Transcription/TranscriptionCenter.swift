@@ -2,11 +2,39 @@ import Foundation
 import Observation
 import Synchronization
 
+/// Who said a line.
+enum Author: Sendable, Hashable {
+    /// The owner.
+    case me
+    /// Someone on the other side; who exactly is not known (yet).
+    case others
+    case speaker(UUID)
+}
+
 /// One line of a transcript.
 struct TranscriptLine: Sendable, Identifiable, Equatable {
     let id: UUID
     let track: Track
     let phrase: TranscriptPhrase
+    var author: Author
+
+    /// - Parameter author: by default the owner on the microphone's track and someone else on the app's.
+    init(id: UUID = UUID(), track: Track, phrase: TranscriptPhrase, author: Author? = nil) {
+        self.id = id
+        self.track = track
+        self.phrase = phrase
+        self.author = author ?? (track == .microphone ? .me : .others)
+    }
+}
+
+/// Follows meetings while they are transcribed.
+@MainActor
+protocol TranscriptObserver: AnyObject {
+    func recordingStarted(_ meeting: UUID)
+    /// - Parameter isComplete: false when the transcript has gaps and is made again at the next launch.
+    func transcriptEnded(_ meeting: UUID, isComplete: Bool) async
+    /// The meeting was deleted.
+    func forget(_ meeting: UUID)
 }
 
 /// Transcribes meetings while they are recorded, and finishes the ones the app could not finish before it quit.
@@ -23,6 +51,7 @@ final class TranscriptionCenter {
     /// The app was built without the speech model.
     var hasModel: Bool { recognizer != nil }
 
+    @ObservationIgnored weak var observer: (any TranscriptObserver)?
     @ObservationIgnored private let recognizer: (any SpeechRecognizing)?
     @ObservationIgnored private let store: LibraryStore
     @ObservationIgnored private let files: RecordingFiles
@@ -57,6 +86,7 @@ final class TranscriptionCenter {
 
     func recordingStarted(_ meeting: UUID) {
         start(meeting, isRecorded: false)
+        observer?.recordingStarted(meeting)
     }
 
     /// The files are complete: transcribe what is left of them.
@@ -71,6 +101,7 @@ final class TranscriptionCenter {
         failed.remove(meeting)
         lines[meeting] = nil
         drafts[meeting] = nil
+        observer?.forget(meeting)
     }
 
     /// Transcribes meetings from the start whose transcript was never finished, one after another.
@@ -90,9 +121,9 @@ final class TranscriptionCenter {
         }
     }
 
-    /// Reads the saved lines of a meeting that is being opened.
-    func load(_ meeting: UUID) async {
-        guard lines[meeting] == nil, recordings[meeting] == nil else {
+    /// Reads the saved lines of a meeting that is being opened, or that were changed.
+    func load(_ meeting: UUID, again: Bool = false) async {
+        guard again || lines[meeting] == nil, recordings[meeting] == nil else {
             return
         }
         do {
@@ -154,7 +185,7 @@ final class TranscriptionCenter {
         case .draft(let phrase):
             drafts[meeting, default: [:]][track] = phrase
         case .phrases(let phrases):
-            let new = phrases.map { TranscriptLine(id: UUID(), track: track, phrase: $0) }
+            let new = phrases.map { TranscriptLine(track: track, phrase: $0) }
             lines[meeting, default: []].insertInOrder(new)
             do {
                 try await store.addPhrases(new, to: meeting)
@@ -176,6 +207,7 @@ final class TranscriptionCenter {
         guard isComplete, !failed.contains(meeting) else {
             // Not marked as transcribed, so the next launch tries again.
             failed.insert(meeting)
+            await observer?.transcriptEnded(meeting, isComplete: false)
             return
         }
         do {
@@ -183,6 +215,7 @@ final class TranscriptionCenter {
         } catch {
             AppLogger.library.error("Cannot finish a transcript: \(String(describing: error), privacy: .private)")
         }
+        await observer?.transcriptEnded(meeting, isComplete: true)
     }
 }
 

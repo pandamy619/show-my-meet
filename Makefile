@@ -2,7 +2,7 @@ SOURCES := ShowMyMeet ShowMyMeetTests
 
 .PHONY: model lint format test security security-selftest build-release
 
-# The speech model the app carries, about 600 MB. The app builds without it but does not transcribe.
+# The speech and voice models the app carries, about 620 MB. The app builds without them but does not transcribe.
 model:
 	python3 -I scripts/fetch_model.py
 

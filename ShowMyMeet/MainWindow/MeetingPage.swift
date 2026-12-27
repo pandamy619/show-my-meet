@@ -5,9 +5,14 @@ struct MeetingPage: View {
     let recorder: RecordingCoordinator
     let library: LibraryModel
     let transcripts: TranscriptionCenter
+    let speakers: SpeakerCenter
+    let player: VoicePlayer
     @State private var saved: MeetingLevels?
     @State private var title = ""
     @State private var isRenaming = false
+    @State private var speaker: UUID?
+    @State private var isWide = true
+    @State private var showsSpeakers = false
 
     var body: some View {
         let recording = recorder.recordings.first { $0.id == meeting.id }
@@ -28,6 +33,10 @@ struct MeetingPage: View {
                         .buttonStyle(.stop)
                     } else {
                         MeetingLength(meeting: meeting).frame(minHeight: 32)
+                    }
+                    if hasSpeakers, !isWide {
+                        Button("Speakers") { showsSpeakers = true }.buttonStyle(.regular)
+                            .popover(isPresented: $showsSpeakers) { speakerPanel.frame(width: 320) }
                     }
                     Menu {
                         Button("Rename…") {
@@ -56,9 +65,31 @@ struct MeetingPage: View {
             if recording != nil, recorder.recordings.count > 1 {
                 SpeakingPicker(recorder: recorder).frame(maxWidth: 420)
             }
-            TranscriptView(meeting: meeting, transcripts: transcripts)
+            HStack(alignment: .top, spacing: 20) {
+                TranscriptView(
+                    meeting: meeting, transcripts: transcripts, speakers: speakers,
+                    highlighted: speaker.map { .speaker($0) })
+                if hasSpeakers, isWide {
+                    speakerPanel.frame(width: 320)
+                }
+            }
+            if hasSpeakers {
+                Text(
+                    """
+                    A name applies to all lines of a speaker. To give one line to someone else, click the name \
+                    beside it.
+                    """
+                )
+                .font(.callout).foregroundStyle(Color(.Theme.textSecondary))
+            }
         }
         .padding(.horizontal, 20).padding(.top, 18).padding(.bottom, 20)
+        .onGeometryChange(for: Bool.self) {
+            $0.size.width >= 900
+        } action: {
+            isWide = $0
+        }
+        .task(id: meeting.id) { await speakers.load(meeting.id) }
         .task(id: meeting.status) { saved = await library.levels(of: meeting) }
         .alert("Rename Meeting", isPresented: $isRenaming) {
             TextField("Name", text: $title)
@@ -68,10 +99,22 @@ struct MeetingPage: View {
         .deletesMeetings(library)
     }
 
+    /// Only once the meeting is over: until then speakers are preliminary.
+    private var hasSpeakers: Bool { speakers.speakers[meeting.id]?.isEmpty == false }
+
+    private var projectName: String {
+        library.projects.first { $0.id == meeting.projectID }?.displayName ?? ""
+    }
+
+    private var speakerPanel: some View {
+        SpeakerPanel(
+            meeting: meeting, project: projectName, lines: transcripts.lines[meeting.id] ?? [], speakers: speakers,
+            player: player, selected: $speaker)
+    }
+
     private var subtitle: Text {
         let start = meeting.startedAt.formatted(.dateTime.day().month().hour().minute())
-        let project = library.projects.first { $0.id == meeting.projectID }?.displayName ?? ""
-        return Text(verbatim: [project, meeting.app.name, start].filter { !$0.isEmpty }.joined(separator: ", "))
+        return Text(verbatim: [projectName, meeting.app.name, start].filter { !$0.isEmpty }.joined(separator: ", "))
     }
 }
 

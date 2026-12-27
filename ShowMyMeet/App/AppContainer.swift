@@ -8,6 +8,8 @@ final class AppContainer {
     let recorder: RecordingCoordinator
     let settings = AppSettings(defaults: .standard)
     let transcripts: TranscriptionCenter
+    let speakers: SpeakerCenter
+    let player: VoicePlayer
     private let store: LibraryStore
     private let windowPrivacy: WindowPrivacy
 
@@ -21,6 +23,10 @@ final class AppContainer {
         let library = LibraryModel(store: store, files: files)
         let transcripts = TranscriptionCenter(
             recognizer: SpeechModel(bundle: .main), store: store, files: files)
+        speakers = SpeakerCenter(
+            model: VoiceModel(bundle: .main), store: store, files: files, transcripts: transcripts)
+        speakers.onFailure = { library.fail($0) }
+        player = VoicePlayer(files: files)
         library.onDelete = { transcripts.forget($0) }
         recorder = RecordingCoordinator(
             services: RecordingCoordinator.Services(
@@ -53,8 +59,15 @@ final class AppContainer {
             AppLogger.library.error("Cannot prepare the library: \(String(describing: error), privacy: .private)")
         }
         await library.reload()
-        async let old: Void = transcripts.finishOld()
+        async let old: Void = finishOld()
         await recorder.run()
         await old
+    }
+
+    /// What the last run could not finish: transcripts first, speakers need them.
+    private func finishOld() async {
+        await speakers.loadVoices()
+        await transcripts.finishOld()
+        await speakers.finishOld()
     }
 }

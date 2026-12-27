@@ -4,6 +4,9 @@ import SwiftUI
 struct TranscriptView: View {
     let meeting: Meeting
     let transcripts: TranscriptionCenter
+    let speakers: SpeakerCenter
+    /// Whose lines stand out.
+    var highlighted: Author?
     @State private var isFollowing = true
     @State private var position = ScrollPosition(edge: .bottom)
 
@@ -11,7 +14,15 @@ struct TranscriptView: View {
         let lines = transcripts.lines[meeting.id] ?? []
         let drafts = (transcripts.drafts[meeting.id] ?? [:]).sorted { $0.value.start < $1.value.start }
         VStack(alignment: .leading, spacing: 0) {
-            Text("Transcript").font(.title3.bold()).padding(.bottom, 8)
+            HStack {
+                Text("Transcript").font(.title3.bold())
+                Spacer()
+                if speakers.running.contains(meeting.id) {
+                    ProgressView().controlSize(.small)
+                    Text("Telling the speakers apart").foregroundStyle(Color(.Theme.textSecondary))
+                }
+            }
+            .padding(.bottom, 8)
             Divider().overlay(Color(.Theme.separator))
             if lines.isEmpty, drafts.isEmpty {
                 emptyText.foregroundStyle(Color(.Theme.textSecondary)).padding(.top, 16)
@@ -20,10 +31,10 @@ struct TranscriptView: View {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 0) {
                         ForEach(lines) { line in
-                            TranscriptRow(track: line.track, phrase: line.phrase, isDraft: false)
+                            row(line)
                         }
                         ForEach(drafts, id: \.key) { track, phrase in
-                            TranscriptRow(track: track, phrase: phrase, isDraft: true)
+                            row(TranscriptLine(track: track, phrase: phrase), isDraft: true)
                         }
                     }
                 }
@@ -48,14 +59,22 @@ struct TranscriptView: View {
                 }
             }
             if transcripts.failed.contains(meeting.id) {
-                Label(
-                    "The transcript is not complete. The sound is safe: the app tries again when it next opens.",
-                    systemImage: "exclamationmark.triangle"
-                )
-                .foregroundStyle(Color(.Theme.alert)).padding(.top, 10)
+                warning("The transcript is not complete. The sound is safe: the app tries again when it next opens.")
+            } else if speakers.failed.contains(meeting.id) {
+                warning("The speakers could not be told apart. The app tries again when it next opens.")
             }
         }
         .task(id: meeting.id) { await transcripts.load(meeting.id) }
+    }
+
+    private func row(_ line: TranscriptLine, isDraft: Bool = false) -> some View {
+        TranscriptRow(
+            line: line, meeting: meeting.id, speakers: speakers, isDraft: isDraft,
+            isHighlighted: line.author == highlighted)
+    }
+
+    private func warning(_ text: LocalizedStringKey) -> some View {
+        Label(text, systemImage: "exclamationmark.triangle").foregroundStyle(Color(.Theme.alert)).padding(.top, 10)
     }
 
     private var isRunning: Bool { transcripts.running.contains(meeting.id) }
@@ -75,25 +94,30 @@ struct TranscriptView: View {
 }
 
 private struct TranscriptRow: View {
-    let track: Track
-    let phrase: TranscriptPhrase
+    let line: TranscriptLine
+    let meeting: UUID
+    let speakers: SpeakerCenter
     let isDraft: Bool
+    let isHighlighted: Bool
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 16) {
-            Text(verbatim: MeetingClock.text(phrase.start))
+            Text(verbatim: MeetingClock.text(line.phrase.start))
                 .monospacedDigit().foregroundStyle(Color(.Theme.textSecondary)).frame(width: 52, alignment: .leading)
-            Text(track == .microphone ? "Me" : "Others")
-                .fontWeight(.semibold)
-                .foregroundStyle(track == .microphone ? Color(.Theme.me) : Color(.Theme.others))
-                .frame(width: 100, alignment: .leading)
-            Text(verbatim: phrase.text)
+            AuthorName(
+                line: line, meeting: meeting, speakers: speakers,
+                canChange: speakers.speakers[meeting]?.isEmpty == false
+            )
+            .frame(width: 100, alignment: .leading)
+            Text(verbatim: line.phrase.text)
                 .font(.title3)
                 .foregroundStyle(isDraft ? Color(.Theme.textSecondary) : Color(.Theme.textPrimary))
                 .textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(.vertical, 9)
-        .accessibilityElement(children: .combine)
+        .padding(.vertical, 9).padding(.horizontal, 10)
+        .background(isHighlighted ? Color(.Theme.othersTint) : .clear, in: .rect(cornerRadius: 8))
+        .padding(.horizontal, -10)
+        .accessibilityElement(children: .contain)
     }
 }

@@ -1,6 +1,28 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ of speech" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ речи"
+          }
+        }
+      }
+    },
+    "%@, new voice" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, голос новый"
+          }
+        }
+      }
+    },
     "%@, project “%@”" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8,6 +30,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@, проект «%@»"
+          }
+        }
+      }
+    },
+    "%@, sounds like %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, похоже на голос: %2$@"
+          }
+        }
+      }
+    },
+    "%@, voice recognized" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, голос узнан"
           }
         }
       }
@@ -61,6 +105,28 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "A name applies to all lines of a speaker. To give one line to someone else, click the name beside it." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Имя применится ко всем репликам собеседника. Одну реплику можно передать другому: нажмите на имя рядом с ней."
+          }
+        }
+      }
+    },
+    "Add" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Добавить"
           }
         }
       }
@@ -219,6 +285,28 @@
         }
       }
     },
+    "Delete All Voices" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удалить все голоса"
+          }
+        }
+      }
+    },
+    "Delete All Voices…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удалить все голоса…"
+          }
+        }
+      }
+    },
     "Delete Audio" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -285,6 +373,28 @@
         }
       }
     },
+    "Delete Voice" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удалить голос"
+          }
+        }
+      }
+    },
+    "Delete all voices of the project?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удалить все голоса проекта?"
+          }
+        }
+      }
+    },
     "Delete the meeting and its audio? This cannot be undone." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -296,13 +406,35 @@
         }
       }
     },
-    "Delete the project? Its meetings move to the inbox." : {
+    "Delete the project? Its meetings move to the inbox, the voices it knows are deleted." : {
       "extractionState" : "manual",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Удалить проект? Его встречи перейдут во «Входящие»."
+            "value" : "Удалить проект? Его встречи перейдут во «Входящие», знакомые голоса удалятся."
+          }
+        }
+      }
+    },
+    "Delete the voice “%@”?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удалить голос «%@»?"
+          }
+        }
+      }
+    },
+    "Delete the voice…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удалить голос…"
           }
         }
       }
@@ -472,6 +604,28 @@
         }
       }
     },
+    "Known voices" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Знакомые голоса"
+          }
+        }
+      }
+    },
+    "Lines that move: %lld. The other speakers do not change." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Реплик перейдёт: %lld. Остальные собеседники не изменятся."
+          }
+        }
+      }
+    },
     "Loudness of the meeting" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -490,6 +644,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Я"
+          }
+        }
+      }
+    },
+    "Merge" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Объединить"
+          }
+        }
+      }
+    },
+    "Merge with…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Объединить с…"
+          }
+        }
+      }
+    },
+    "Merge “%@” with “%@”?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Объединить «%1$@» и «%2$@»?"
           }
         }
       }
@@ -560,6 +747,28 @@
         }
       }
     },
+    "New Speaker" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Новый собеседник"
+          }
+        }
+      }
+    },
+    "New Speaker…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Новый собеседник…"
+          }
+        }
+      }
+    },
     "No app has sound now" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -589,6 +798,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Встреч пока нет"
+          }
+        }
+      }
+    },
+    "None yet. Give a speaker a name after a meeting, and the app knows the voice next time." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пока нет. Дайте собеседнику имя после встречи, и в следующий раз приложение узнает его голос."
           }
         }
       }
@@ -692,6 +912,17 @@
         }
       }
     },
+    "Play the voice" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Прослушать голос"
+          }
+        }
+      }
+    },
     "Project" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -743,6 +974,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Выйти"
+          }
+        }
+      }
+    },
+    "Recognize this voice in meetings of the project “%@”" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Узнавать этот голос на встречах проекта «%@»"
           }
         }
       }
@@ -835,6 +1077,17 @@
         }
       }
     },
+    "Save" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сохранить"
+          }
+        }
+      }
+    },
     "Screen sharing" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -915,6 +1168,28 @@
         }
       }
     },
+    "Speaker %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Спикер %lld"
+          }
+        }
+      }
+    },
+    "Speakers" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Собеседники"
+          }
+        }
+      }
+    },
     "Start a call in any app: Show My Meet notices it. Or start a recording by hand." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -944,6 +1219,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Состояние"
+          }
+        }
+      }
+    },
+    "Stop" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Остановить"
           }
         }
       }
@@ -992,6 +1278,17 @@
         }
       }
     },
+    "Telling the speakers apart" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Различаю собеседников"
+          }
+        }
+      }
+    },
     "Text appears here as people speak" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -999,6 +1296,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Текст появится здесь по мере разговора"
+          }
+        }
+      }
+    },
+    "The app stops recognizing it. The name in past meetings stays." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Приложение перестанет его узнавать. Имя в прошлых встречах останется."
+          }
+        }
+      }
+    },
+    "The app stops recognizing them. The names in past meetings stay." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Приложение перестанет их узнавать. Имена в прошлых встречах останутся."
           }
         }
       }
@@ -1058,6 +1377,17 @@
         }
       }
     },
+    "The speakers could not be told apart. The app tries again when it next opens." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось различить собеседников. Приложение попробует снова при следующем запуске."
+          }
+        }
+      }
+    },
     "The transcript is not complete. The sound is safe: the app tries again when it next opens." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1065,6 +1395,45 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Расшифровка не полная. Звук сохранён: приложение попробует ещё раз при следующем запуске."
+          }
+        }
+      }
+    },
+    "Their name" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Имя"
+          }
+        }
+      }
+    },
+    "They are kept on this Mac only. Without them the app does not recognize speakers in new meetings; names in past ones stay." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Хранятся только на этом Mac. Без них приложение перестанет узнавать собеседников на новых встречах, имена в прошлых останутся."
+          }
+        }
+      }
+    },
+    "This Is %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Это %@"
           }
         }
       }
@@ -1120,6 +1489,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Куда попадает встреча"
+          }
+        }
+      }
+    },
+    "Who is it?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кто это?"
+          }
+        }
+      }
+    },
+    "Who said this line?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кто сказал эту реплику?"
           }
         }
       }

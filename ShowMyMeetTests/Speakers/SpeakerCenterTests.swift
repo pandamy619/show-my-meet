@@ -1,0 +1,140 @@
+import Foundation
+import Testing
+
+@testable import ShowMyMeet
+
+@MainActor
+struct SpeakerCenterTests {
+    private let library: TemporaryLibrary
+    private let files: RecordingFiles
+    private var store: LibraryStore { library.store }
+
+    init() throws {
+        library = try TemporaryLibrary()
+        files = RecordingFiles(root: library.folder.appending(path: "Meetings"))
+    }
+
+    private func centers(_ model: FakeVoices? = FakeVoices()) -> (TranscriptionCenter, SpeakerCenter) {
+        let transcripts = TranscriptionCenter(
+            recognizer: FakeRecognizer(), store: store, files: files, wait: { await Task.yield() })
+        let speakers = SpeakerCenter(
+            model: model, store: store, files: files, transcripts: transcripts, wait: { await Task.yield() })
+        return (transcripts, speakers)
+    }
+
+    /// Levels of the app's track, second by second. The owner says something in the first.
+    private func record(_ levels: [Int]) async throws -> UUID {
+        let id = UUID()
+        try await store.addDraft(id, app: .telegram, title: "Call", projectID: nil, now: .start)
+        try files.prepare(id)
+        for (track, levels) in [(Track.app, levels), (.microphone, [5])] {
+            let writer = try TrackFileWriter(at: files.file(track, of: id))
+            for level in levels {
+                try writer.write([Float](repeating: Float(level) / 10, count: 16_000))
+            }
+            writer.close()
+        }
+        try await store.setStatus(.completed, of: id, endedAt: .start)
+        return id
+    }
+
+    private func names(_ speakers: SpeakerCenter, _ transcripts: TranscriptionCenter, _ id: UUID) -> [String] {
+        (transcripts.lines[id] ?? []).filter { $0.track == .app }.map { speakers.name(of: $0, in: id) ?? "-" }
+    }
+
+    private let talk = [1, 1, 1, 1, 2, 2, 2, 2, 1, 1, 1, 2, 2, 2]
+
+    @Test func speakersAreToldApartDuringAndAfterTheMeeting() async throws {
+        let id = try await record(talk)
+        let (transcripts, speakers) = centers()
+        transcripts.recordingStarted(id)
+        // While it runs: preliminary names, nothing saved.
+        while names(speakers, transcripts, id).filter({ $0 != "-" }).count < 8 {
+            await Task.yield()
+        }
+        #expect(names(speakers, transcripts, id).prefix(8) == [1, 1, 1, 1, 2, 2, 2, 2].map { "Speaker \($0)" }[...])
+        #expect(speakers.speakers[id] == nil)
+        #expect(try await store.speakers(of: id).isEmpty)
+
+        transcripts.recordingEnded(id)
+        while speakers.speakers[id] == nil || speakers.running.contains(id) {
+            await Task.yield()
+        }
+        #expect(names(speakers, transcripts, id) == talk.map { "Speaker \($0)" })
+        #expect(transcripts.lines[id]?.count { $0.author == .me } == 1)
+        #expect(try await store.meetingsWithoutSpeakers().isEmpty)
+    }
+
+    @Test func aNamedVoiceIsRecognizedInTheNextMeeting() async throws {
+        let first = try await record(talk)
+        let (transcripts, speakers) = centers()
+        await transcripts.finishOld()
+        let second = try #require(speakers.speakers[first]?.last)
+        await speakers.name(second, "Олег", remembersVoice: true, in: first)
+        #expect(names(speakers, transcripts, first)[4] == "Олег")
+        #expect(speakers.voices.map(\.name) == ["Олег"])
+
+        let next = try await record([2, 2, 2, 2, 3, 3, 3, 3])
+        await transcripts.finishOld()
+        #expect(
+            names(speakers, transcripts, next) == [String](repeating: "Олег", count: 4)
+                + [String](repeating: "Speaker 2", count: 4))
+        let voice = try #require(speakers.voices.first)
+        #expect(voice.meetings == 2)
+        await speakers.delete(voice)
+        #expect(speakers.voices.isEmpty)
+        #expect(speakers.speakers[next]?.first?.print == nil)
+        #expect(names(speakers, transcripts, next).first == "Олег")
+    }
+
+    @Test func meetingsOfEarlierBuildsAndFailuresAreTriedAgain() async throws {
+        let id = try await record(talk)
+        let (transcripts, failing) = centers(FakeVoices(failures: 1))
+        await transcripts.finishOld()
+        #expect(failing.failed == [id])
+        #expect(try await store.meetingsWithoutSpeakers() == [id])
+        await failing.finishOld()
+        #expect(failing.failed.isEmpty)
+        #expect(failing.speakers[id]?.count == 2)
+    }
+
+    @Test func withoutSoundOrModelsNothingIsLost() async throws {
+        let id = try await record(talk)
+        let (transcripts, without) = centers(nil)
+        await transcripts.finishOld()
+        await without.finishOld()
+        #expect(names(without, transcripts, id).allSatisfy { $0 == "-" })
+        try files.deleteAudio(of: id)
+        let (_, speakers) = centers()
+        await speakers.finishOld()
+        #expect(try await store.phrases(of: id).count == talk.count + 1)
+        #expect(try await store.meetingsWithoutSpeakers().isEmpty)
+        #expect(speakers.failed.isEmpty)
+    }
+
+    @Test func aDeletedMeetingIsForgotten() async throws {
+        let id = try await record(talk)
+        let (transcripts, speakers) = centers()
+        transcripts.recordingStarted(id)
+        transcripts.forget(id)
+        try await store.deleteMeeting(id)
+        for _ in 0..<100 {
+            await Task.yield()
+        }
+        #expect(speakers.speakers[id] == nil)
+        #expect(speakers.running.isEmpty)
+        #expect(speakers.failed.isEmpty)
+    }
+
+    @Test func aSampleIsTheLongestLineWithSound() async throws {
+        let lines = [(0.0, 2.0), (5, 30), (40, 41)].map {
+            TranscriptLine(track: .app, phrase: TranscriptPhrase(start: $0, end: $1, text: ""))
+        }
+        let sample = try #require(VoiceSample(meeting: UUID(), lines: lines))
+        #expect(sample.start == 5)
+        #expect(sample.end == 13)
+        #expect(!VoicePlayer(files: files).canPlay(sample))
+        #expect(VoicePlayer.loudness([0.01, -0.005]) == 50)
+        #expect(VoicePlayer.loudness([0, 0]) == 1)
+    }
+}

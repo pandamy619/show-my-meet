@@ -5,6 +5,8 @@ enum LibraryError: Error, Equatable {
     case projectNotFound
     case meetingNotFound
     case inboxCannotChange
+    case speakerNotFound
+    case phraseNotFound
     case emptyName
 }
 
@@ -88,11 +90,15 @@ actor LibraryStore {
                 throw LibraryError.inboxCannotChange
             }
             let inbox = try inboxRecord(in: context, now: now)
+            for voice in record.voices {
+                forget(voice, in: context)
+            }
             for meeting in record.meetings {
                 meeting.project = inbox
             }
             context.delete(record)
         }
+        eraseDeleted()
     }
 
     // MARK: Rules
@@ -161,7 +167,12 @@ actor LibraryStore {
 
     func moveMeeting(_ id: UUID, to projectID: UUID) throws {
         try write { context in
-            try meeting(id, in: context).project = try project(projectID, in: context)
+            let (meeting, project) = (try meeting(id, in: context), try project(projectID, in: context))
+            // The voices the owner named here go along, so the new project knows them.
+            for speaker in meeting.speakers where speaker.voice != nil && !speaker.isRecognized {
+                learn(speaker, for: project, in: context)
+            }
+            meeting.project = project
         }
     }
 
@@ -232,7 +243,7 @@ actor LibraryStore {
 
     // MARK: Lookup
 
-    private static func checked(_ name: String) throws -> String {
+    static func checked(_ name: String) throws -> String {
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty else {
             throw LibraryError.emptyName
@@ -254,7 +265,7 @@ actor LibraryStore {
         try context.fetch(FetchDescriptor<ProjectRecord>(predicate: #Predicate { $0.id == id })).first
     }
 
-    private func project(_ id: UUID, in context: ModelContext) throws -> ProjectRecord {
+    func project(_ id: UUID, in context: ModelContext) throws -> ProjectRecord {
         guard let record = try projectRecord(id, in: context) else {
             throw LibraryError.projectNotFound
         }
@@ -265,7 +276,7 @@ actor LibraryStore {
         try context.fetch(FetchDescriptor<RoutingRuleRecord>(predicate: #Predicate { $0.bundleID == bundleID })).first
     }
 
-    private func meeting(_ id: UUID, in context: ModelContext) throws -> MeetingRecord {
+    func meeting(_ id: UUID, in context: ModelContext) throws -> MeetingRecord {
         guard
             let record = try context.fetch(FetchDescriptor<MeetingRecord>(predicate: #Predicate { $0.id == id })).first
         else {
@@ -293,9 +304,17 @@ extension RoutingRuleRecord {
 }
 
 extension PhraseRecord {
-    fileprivate var value: TranscriptLine? {
+    var value: TranscriptLine? {
         Track(rawValue: track).map { track in
-            TranscriptLine(id: id, track: track, phrase: TranscriptPhrase(start: start, end: end, text: text))
+            var phrase = TranscriptPhrase(start: start, end: end, text: text)
+            let (texts, times) = (text.split(separator: " "), wordTimes.numbers(of: Double.self))
+            if times.count == texts.count * 2 {
+                phrase.words = texts.enumerated().map { index, text in
+                    RecognizedWord(text: String(text), start: times[2 * index], end: times[2 * index + 1])
+                }
+            }
+            let author: Author? = speaker.map { .speaker($0.id) } ?? (isMine ? .me : nil)
+            return TranscriptLine(id: id, track: track, phrase: phrase, author: author)
         }
     }
 }

@@ -6,7 +6,10 @@ import SwiftData
 enum LibrarySchemaV1: VersionedSchema {
     static let versionIdentifier = Schema.Version(1, 0, 0)
     static var models: [any PersistentModel.Type] {
-        [ProjectRecord.self, RoutingRuleRecord.self, MeetingRecord.self, PhraseRecord.self]
+        [
+            ProjectRecord.self, RoutingRuleRecord.self, MeetingRecord.self, PhraseRecord.self,
+            SpeakerRecord.self, VoiceRecord.self,
+        ]
     }
 
     @Model
@@ -21,6 +24,8 @@ enum LibrarySchemaV1: VersionedSchema {
         @Relationship(deleteRule: .cascade, inverse: \RoutingRuleRecord.project) var rules: [RoutingRuleRecord] = []
         /// Nullify, never cascade: deleting a project must not delete recordings.
         @Relationship(deleteRule: .nullify, inverse: \MeetingRecord.project) var meetings: [MeetingRecord] = []
+        /// Voices the project knows.
+        @Relationship(deleteRule: .cascade, inverse: \VoiceRecord.project) var voices: [VoiceRecord] = []
 
         init(id: UUID, name: String, color: ProjectColor, createdAt: Date, isInbox: Bool) {
             self.id = id
@@ -61,7 +66,10 @@ enum LibrarySchemaV1: VersionedSchema {
         var wasInterrupted: Bool
         /// The transcript is complete. Added after the first build.
         var isTranscribed: Bool = false
+        /// The speakers were told apart. Added after the first build.
+        var hasSpeakers: Bool = false
         @Relationship(deleteRule: .cascade, inverse: \PhraseRecord.meeting) var phrases: [PhraseRecord] = []
+        @Relationship(deleteRule: .cascade, inverse: \SpeakerRecord.meeting) var speakers: [SpeakerRecord] = []
         var project: ProjectRecord?
 
         init(id: UUID, title: String, app: SourceApp, status: MeetingStatus, startedAt: Date, project: ProjectRecord) {
@@ -86,19 +94,80 @@ extension LibrarySchemaV1 {
         var start: Double
         var end: Double
         var text: String
+        /// Start and end of every word: `Double`s, two for each. Added after the first build, as everything below.
+        var wordTimes: Data = Data()
+        /// The owner said it, though it came from the app's track.
+        var isMine: Bool = false
+        /// nil for the owner, and for someone not known.
+        var speaker: SpeakerRecord?
         var meeting: MeetingRecord?
 
-        init(_ line: TranscriptLine, meeting: MeetingRecord) {
+        init(_ line: TranscriptLine, meeting: MeetingRecord, speaker: SpeakerRecord? = nil) {
             id = line.id
             track = line.track.rawValue
             start = line.phrase.start
             end = line.phrase.end
             text = line.phrase.text
+            wordTimes = Data(numbers: line.phrase.words.flatMap { [$0.start, $0.end] })
+            isMine = line.track == .app && line.author == .me
+            self.speaker = speaker
             self.meeting = meeting
+        }
+    }
+
+    /// Someone on the other side of one meeting.
+    @Model
+    final class SpeakerRecord {
+        @Attribute(.unique) var id: UUID
+        /// By who spoke first, from 1: the name until there is a real one.
+        var number: Int
+        var name: String
+        /// The app gave the name by the voice; the owner has not confirmed it.
+        var isRecognized: Bool
+        /// `VoicePrint.data`. nil once the owner deleted the voice.
+        var voicePrint: Data?
+        /// Seconds of speech, the weight of the print.
+        var seconds: Double
+        /// The project's voice this one belongs to.
+        var voice: VoiceRecord?
+        var meeting: MeetingRecord?
+        @Relationship(deleteRule: .nullify, inverse: \PhraseRecord.speaker) var phrases: [PhraseRecord] = []
+
+        init(_ speaker: Speaker, voice: VoiceRecord?, meeting: MeetingRecord) {
+            id = speaker.id
+            number = speaker.number
+            name = speaker.name
+            isRecognized = speaker.isRecognized
+            voicePrint = speaker.print?.data
+            seconds = speaker.seconds
+            self.voice = voice
+            self.meeting = meeting
+        }
+    }
+
+    /// A voice a project knows by name. Made only of speakers the owner named.
+    @Model
+    final class VoiceRecord {
+        @Attribute(.unique) var id: UUID
+        var name: String
+        /// The sum of the prints it was made of, each times its seconds, so a print can be taken out again.
+        var sum: Data
+        var seconds: Double
+        var project: ProjectRecord?
+        @Relationship(deleteRule: .nullify, inverse: \SpeakerRecord.voice) var speakers: [SpeakerRecord] = []
+
+        init(name: String, project: ProjectRecord) {
+            id = UUID()
+            self.name = name
+            sum = Data()
+            seconds = 0
+            self.project = project
         }
     }
 }
 
+typealias SpeakerRecord = LibrarySchemaV1.SpeakerRecord
+typealias VoiceRecord = LibrarySchemaV1.VoiceRecord
 typealias PhraseRecord = LibrarySchemaV1.PhraseRecord
 typealias ProjectRecord = LibrarySchemaV1.ProjectRecord
 typealias RoutingRuleRecord = LibrarySchemaV1.RoutingRuleRecord

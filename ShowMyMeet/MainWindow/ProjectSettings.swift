@@ -3,37 +3,33 @@ import SwiftUI
 struct ProjectSettings: View {
     let project: Project
     let library: LibraryModel
+    let speakers: SpeakerCenter
+    let player: VoicePlayer
     @State private var name: String
     @State private var isDeleting = false
     @Environment(\.dismiss) private var dismiss
 
-    init(project: Project, library: LibraryModel) {
+    init(project: Project, library: LibraryModel, speakers: SpeakerCenter, player: VoicePlayer) {
         self.project = project
         self.library = library
+        self.speakers = speakers
+        self.player = player
         _name = State(initialValue: project.name)
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
-            Text("Project “\(project.name)”").font(.title2.bold())
-            RowGroup {
-                HStack {
-                    Text("Name")
-                    Spacer()
-                    TextField("Name", text: $name).labelsHidden().textFieldStyle(.roundedBorder).frame(width: 260)
-                        .onSubmit(rename)
-                }
-                HStack(spacing: 14) {
-                    Text("Color")
-                    Spacer()
-                    ForEach(ProjectColor.allCases, id: \.self) { color in
-                        swatch(color)
-                    }
-                }
+            Text("Project “\(project.displayName)”").font(.title2.bold())
+            // The inbox has neither a name nor a colour of its own.
+            if !project.isInbox {
+                looks
             }
+            KnownVoices(project: project, speakers: speakers, player: player)
             HStack {
-                Button("Delete Project…", role: .destructive) { isDeleting = true }
-                    .buttonStyle(.plain).foregroundStyle(Color(.Theme.alert))
+                if !project.isInbox {
+                    Button("Delete Project…", role: .destructive) { isDeleting = true }
+                        .buttonStyle(.plain).foregroundStyle(Color(.Theme.alert))
+                }
                 Spacer()
                 Button("Done") {
                     rename()
@@ -46,10 +42,34 @@ struct ProjectSettings: View {
         .frame(width: 620)
         .foregroundStyle(Color(.Theme.textPrimary))
         .background(Color(.Theme.panel))
-        .confirmationDialog("Delete the project? Its meetings move to the inbox.", isPresented: $isDeleting) {
+        .confirmationDialog(
+            "Delete the project? Its meetings move to the inbox, the voices it knows are deleted.",
+            isPresented: $isDeleting
+        ) {
             Button("Delete Project", role: .destructive) {
-                Task { await library.delete(project) }
+                Task {
+                    await library.delete(project)
+                    await speakers.loadVoices()
+                }
                 dismiss()
+            }
+        }
+    }
+
+    private var looks: some View {
+        RowGroup {
+            HStack {
+                Text("Name")
+                Spacer()
+                TextField("Name", text: $name).labelsHidden().textFieldStyle(.roundedBorder).frame(width: 260)
+                    .onSubmit(rename)
+            }
+            HStack(spacing: 14) {
+                Text("Color")
+                Spacer()
+                ForEach(ProjectColor.allCases, id: \.self) { color in
+                    swatch(color)
+                }
             }
         }
     }
@@ -68,7 +88,7 @@ struct ProjectSettings: View {
 
     private func rename() {
         let new = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !new.isEmpty, new != project.name else {
+        guard !project.isInbox, !new.isEmpty, new != project.name else {
             name = project.name
             return
         }

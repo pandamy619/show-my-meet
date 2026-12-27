@@ -15,7 +15,7 @@ struct PhraseBuilderTests {
         #expect(phrases.draft?.text == "Влад")
         #expect(phrases.add([word("когда", 3, 3.4)]).map(\.text) == ["Влад"])
         #expect(phrases.flush(ifSilentAt: 3.5).isEmpty)
-        #expect(phrases.flush(ifSilentAt: 4.3) == [TranscriptPhrase(start: 3, end: 3.4, text: "когда")])
+        #expect(phrases.flush(ifSilentAt: 4.3) == [TranscriptPhrase([word("когда", 3, 3.4)])])
         #expect(phrases.flush().isEmpty)
     }
 

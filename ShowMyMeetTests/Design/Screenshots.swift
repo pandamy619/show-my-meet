@@ -38,6 +38,27 @@ struct Screenshots {
         (.app, 1969, "Да, до обеда пришлю отчёт."),
     ].map { TranscriptLine(id: UUID(), track: $0, phrase: TranscriptPhrase(start: $1, end: $1 + 4, text: $2)) }
 
+    /// What the screens show.
+    private struct Screens {
+        let recorder: RecordingCoordinator
+        let library: LibraryModel
+        let transcripts: TranscriptionCenter
+        let speakers: SpeakerCenter
+        let player: VoicePlayer
+        let settings: AppSettings
+        let store: LibraryStore
+        let files: RecordingFiles
+
+        @MainActor
+        func page(_ meeting: Meeting) -> some View {
+            MeetingPage(
+                meeting: meeting, recorder: recorder, library: library, transcripts: transcripts, speakers: speakers,
+                player: player
+            )
+            .foregroundStyle(Color(.Theme.textPrimary)).background(Color(.Theme.background))
+        }
+    }
+
     private final class World {
         var now = Date.start
     }
@@ -72,6 +93,8 @@ struct Screenshots {
         let zoom = SourceApp(bundleID: "us.zoom.xos", name: "Zoom")
         let calls = [zoom, .telegram].map { AudioApp.fake($0, microphone: true, sound: true) }
         let world = World()
+        let speakers = SpeakerCenter(model: nil, store: store, files: files, transcripts: transcripts)
+        let player = VoicePlayer(files: files)
         let recorder = RecordingCoordinator(
             services: RecordingCoordinator.Services(
                 apps: Apps(apps: calls), store: store, settings: settings, files: files,
@@ -104,34 +127,82 @@ struct Screenshots {
 
         try await store.addPhrases(Self.phrases, to: meeting.id)
         await transcripts.load(meeting.id)
-        try await savePages(recorder, library, transcripts, meeting: meeting, projects: [project, empty])
-        try await savePanels(recorder, library, settings, project: project)
+        let screens = Screens(
+            recorder: recorder, library: library, transcripts: transcripts, speakers: speakers, player: player,
+            settings: settings, store: store, files: files)
+        try await savePages(screens, meeting: meeting, projects: [project, empty])
+        try await saveSpeakers(screens)
+        try await savePanels(screens, project: project)
     }
 
-    private func savePages(
-        _ recorder: RecordingCoordinator, _ library: LibraryModel, _ transcripts: TranscriptionCenter,
-        meeting: Meeting, projects: [Project]
-    ) async throws {
+    /// Screen 11a: two voices known from an earlier meeting, one new, one that sounds like a known one.
+    private func saveSpeakers(_ on: Screens) async throws {
+        let (library, transcripts, speakers) = (on.library, on.transcripts, on.speakers)
+        let (store, files) = (on.store, on.files)
+        let ended = library.meetings.filter { $0.status == .completed }
+        let (meeting, earlier) = (try #require(ended.first), try #require(ended.last))
+        let (irina, oleg, new) = ([Float(1), 0, 0], [Float(0), 1, 0], [Float(0), 0, 1])
+        let lines = Self.phrases.enumerated().map { index, line in
+            index == 2 ? line : TranscriptLine(track: line.track, phrase: line.phrase)
+        }.filter { $0.track == .app }
+        try await store.setSpeakers(
+            SpeakerLabels(lines, heard: .turns([irina, oleg, irina, oleg], at: lines), known: []), of: earlier.id)
+        for (speaker, name) in zip(try await store.speakers(of: earlier.id), ["Ирина", "Олег"]) {
+            try await store.nameSpeaker(speaker.id, name, remembersVoice: true)
+        }
+        await speakers.loadVoices()
+        try files.prepare(meeting.id)
+        try TrackFile.header.write(to: files.file(.app, of: meeting.id))
+        let mine = Self.phrases.filter { $0.track == .microphone }.map {
+            TranscriptLine(track: $0.track, phrase: $0.phrase)
+        }
+        try await store.addPhrases(mine, to: meeting.id)
+        try await store.setSpeakers(
+            SpeakerLabels(
+                lines.map { TranscriptLine(track: $0.track, phrase: $0.phrase) },
+                heard: .turns([irina, oleg, new, [0, 0.75, 0.66]], at: lines), known: speakers.voices),
+            of: meeting.id)
+        await transcripts.load(meeting.id)
+        await speakers.load(meeting.id)
+        for (name, width) in [("speakers", 1000.0), ("speakers-narrow", 700)] {
+            try await save(
+                on.page(meeting),
+                name, width: width, height: 760)
+        }
+        let unnamed = try #require(speakers.speakers[meeting.id]?.first { $0.name.isEmpty })
         try await save(
-            MainWindow(recorder: recorder, transcripts: transcripts, library: library), "window", width: 1280,
-            height: 820)
+            SpeakerPanel(
+                meeting: meeting, project: "Заказчик", lines: transcripts.lines[meeting.id] ?? [], speakers: speakers,
+                player: on.player, selected: .constant(unnamed.id)), "speaker-selected", width: 320, height: 560)
+    }
+
+    private func savePages(_ on: Screens, meeting: Meeting, projects: [Project]) async throws {
+        let (recorder, library, speakers, player) = (on.recorder, on.library, on.speakers, on.player)
         try await save(
-            MeetingPage(meeting: meeting, recorder: recorder, library: library, transcripts: transcripts).background(
-                Color(.Theme.background)),
+            MainWindow(
+                recorder: recorder, transcripts: on.transcripts, speakers: speakers, player: player, library: library),
+            "window", width: 1280, height: 820)
+        try await save(
+            on.page(meeting),
             "meeting", width: 1000, height: 720)
         for (page, name) in zip(projects, ["project", "empty"]) {
             try await save(
-                ProjectPage(project: page, recorder: recorder, library: library, page: .constant(nil))
-                    .foregroundStyle(Color(.Theme.textPrimary)).background(Color(.Theme.background)),
+                ProjectPage(
+                    project: page, recorder: recorder, library: library, speakers: speakers, player: player,
+                    page: .constant(nil)
+                )
+                .foregroundStyle(Color(.Theme.textPrimary)).background(Color(.Theme.background)),
                 name, width: 700, height: 600)
         }
     }
 
-    private func savePanels(
-        _ recorder: RecordingCoordinator, _ library: LibraryModel, _ settings: AppSettings, project: Project
-    ) async throws {
+    private func savePanels(_ on: Screens, project: Project) async throws {
+        let (recorder, library, speakers, player) = (on.recorder, on.library, on.speakers, on.player)
+        let settings = on.settings
         try await save(MenuBarPanel(recorder: recorder, library: library), "menu", width: 350)
-        try await save(ProjectSettings(project: project, library: library), "project-settings", width: 620)
+        try await save(
+            ProjectSettings(project: project, library: library, speakers: speakers, player: player),
+            "project-settings", width: 620)
         for tab in SettingsWindow.Tab.allCases {
             try await save(
                 SettingsWindow(recorder: recorder, library: library, settings: settings, tab: tab), "settings-\(tab)",

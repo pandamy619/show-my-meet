@@ -12,6 +12,21 @@ struct TranscriptPhrase: Sendable, Equatable {
     let start: TimeInterval
     let end: TimeInterval
     let text: String
+    /// Its words, to divide the phrase where the speaker changes. Empty for phrases saved by earlier builds.
+    var words: [RecognizedWord] = []
+
+    init(start: TimeInterval, end: TimeInterval, text: String) {
+        (self.start, self.end, self.text) = (start, end, text)
+    }
+
+    /// nil without words.
+    init?(_ words: [RecognizedWord]) {
+        guard let first = words.first, let last = words.last else {
+            return nil
+        }
+        self.init(start: first.start, end: last.end, text: words.map(\.text).joined(separator: " "))
+        self.words = words
+    }
 }
 
 /// Turns the sound of one track into words, in order. Words that were returned do not change any more.
@@ -30,7 +45,7 @@ struct PhraseBuilder {
     private var words: [RecognizedWord] = []
 
     /// The phrase that is still being spoken.
-    var draft: TranscriptPhrase? { Self.phrase(words) }
+    var draft: TranscriptPhrase? { TranscriptPhrase(words) }
 
     /// - Returns: phrases that are complete now.
     mutating func add(_ new: [RecognizedWord]) -> [TranscriptPhrase] {
@@ -52,7 +67,7 @@ struct PhraseBuilder {
         defer {
             words = []
         }
-        return Self.phrase(words).map { [$0] } ?? []
+        return TranscriptPhrase(words).map { [$0] } ?? []
     }
 
     /// Ends the phrase if its last word is at least a pause before `time`.
@@ -68,12 +83,5 @@ struct PhraseBuilder {
             return false
         }
         return word.start - last.end >= Self.pause || word.end - first.start > Self.longest
-    }
-
-    private static func phrase(_ words: [RecognizedWord]) -> TranscriptPhrase? {
-        guard let first = words.first, let last = words.last else {
-            return nil
-        }
-        return TranscriptPhrase(start: first.start, end: last.end, text: words.map(\.text).joined(separator: " "))
     }
 }

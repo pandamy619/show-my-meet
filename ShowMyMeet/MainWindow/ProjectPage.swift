@@ -21,6 +21,8 @@ struct ProjectPage: View {
     let project: Project
     let recorder: RecordingCoordinator
     let library: LibraryModel
+    let speakers: SpeakerCenter
+    let player: VoicePlayer
     @Binding var page: MainWindow.Page?
     @State private var isEditing = false
 
@@ -31,9 +33,7 @@ struct ProjectPage: View {
                 title: project.displayName,
                 subtitle: meetings.isEmpty ? Text("No meetings") : Text("\(meetings.count) meetings")
             ) {
-                if !project.isInbox {
-                    Button("Project Settings…") { isEditing = true }.buttonStyle(.regular)
-                }
+                Button("Project Settings…") { isEditing = true }.buttonStyle(.regular)
             }
             if meetings.isEmpty {
                 empty
@@ -55,7 +55,9 @@ struct ProjectPage: View {
         }
         .padding(.horizontal, 20).padding(.top, 18).padding(.bottom, 20)
         .deletesMeetings(library)
-        .sheet(isPresented: $isEditing) { ProjectSettings(project: project, library: library) }
+        .sheet(isPresented: $isEditing) {
+            ProjectSettings(project: project, library: library, speakers: speakers, player: player)
+        }
     }
 
     private var empty: some View {

@@ -121,7 +121,8 @@ final class LibraryModel {
         await reload()
     }
 
-    private func fail(_ error: any Error) {
+    /// Tells the owner that a change was not saved.
+    func fail(_ error: any Error) {
         AppLogger.library.error("Library: \(String(describing: error), privacy: .private)")
         hasFailed = true
     }

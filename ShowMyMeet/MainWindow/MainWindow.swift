@@ -10,6 +10,8 @@ struct MainWindow: View {
 
     let recorder: RecordingCoordinator
     let transcripts: TranscriptionCenter
+    let speakers: SpeakerCenter
+    let player: VoicePlayer
     @Bindable var library: LibraryModel
     @State private var page: Page?
 
@@ -34,7 +36,10 @@ struct MainWindow: View {
         switch page {
         case .meeting(let id):
             if let meeting = library.meetings.first(where: { $0.id == id }) {
-                MeetingPage(meeting: meeting, recorder: recorder, library: library, transcripts: transcripts).id(id)
+                MeetingPage(
+                    meeting: meeting, recorder: recorder, library: library, transcripts: transcripts,
+                    speakers: speakers, player: player
+                ).id(id)
             } else {
                 projectPage(library.inboxID)
             }
@@ -47,7 +52,9 @@ struct MainWindow: View {
 
     @ViewBuilder private func projectPage(_ id: UUID?) -> some View {
         if let project = library.projects.first(where: { $0.id == id }) {
-            ProjectPage(project: project, recorder: recorder, library: library, page: $page)
+            ProjectPage(
+                project: project, recorder: recorder, library: library, speakers: speakers, player: player,
+                page: $page)
         }
     }
 }

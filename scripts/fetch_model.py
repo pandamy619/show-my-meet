@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Downloads the speech model into SpeechModel/ and checks it.
+"""Downloads the speech and voice models into SpeechModel/ and checks them.
 
     scripts/fetch_model.py           download what is missing or wrong
-    scripts/fetch_model.py --check   only check; fails if the model is not complete
+    scripts/fetch_model.py --check   only check; fails if a model is not complete
 
-The app itself never downloads anything. The version, sizes and SHA-256 sums are pinned in speech_model.json.
+The app itself never downloads anything. The versions, sizes and SHA-256 sums are pinned in speech_model.json.
 """
 
 import hashlib
@@ -42,15 +42,16 @@ def download(url, path, entry):
 
 def main():
     with open(os.path.join(SCRIPTS, "speech_model.json"), encoding="utf-8") as handle:
-        model = json.load(handle)
-    missing = [e for e in model["files"] if not is_right(os.path.join(FOLDER, e["file"]), e)]
+        models = json.load(handle)["models"]
+    missing = [(model, entry) for model in models for entry in model["files"]
+               if not is_right(os.path.join(FOLDER, entry["file"]), entry)]
     if missing and "--check" in sys.argv[1:]:
-        sys.exit("error: the speech model is not complete, run `make model`")
-    for entry in missing:
-        print("%s, %.0f MB" % (entry["file"], entry["size"] / 1e6), flush=True)
+        sys.exit("error: the models are not complete, run `make model`")
+    for model, entry in missing:
+        print("%s, %.1f MB" % (entry["file"], entry["size"] / 1e6), flush=True)
         url = "https://huggingface.co/%s/resolve/%s/%s" % (model["repository"], model["revision"], entry["source"])
         download(url, os.path.join(FOLDER, entry["file"]), entry)
-    print("the speech model is complete")
+    print("the models are complete")
 
 
 if __name__ == "__main__":
