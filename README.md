@@ -21,7 +21,7 @@ In early development, with nothing to download yet. What the code does today:
 - Records the app and your microphone to two separate files on the Mac.
 - Sorts meetings into projects by app, asks about apps it does not know, and can record two calls at once.
 
-It does not turn speech into text yet. The windows are plain until the design is ready.
+It does not turn speech into text yet.
 
 Build it with Xcode 27 or later: open `ShowMyMeet.xcodeproj` and run. Requires macOS 15 or later.
 
