@@ -21,13 +21,15 @@ In early development, with nothing to download yet. What the code does today:
 - Records the app and your microphone to two separate files on the Mac.
 - Sorts meetings into projects by app, asks about apps it does not know, and can record two calls at once.
 
-It does not turn speech into text yet.
+- Turns speech into text while people speak, on the Mac itself, in Russian with English terms.
 
-Build it with Xcode 27 or later: open `ShowMyMeet.xcodeproj` and run. Requires macOS 15 or later.
+It does not tell the speakers on the other side apart yet, and makes no summaries.
+
+Build it with Xcode 27 or later: run `make model` once to get the speech model (600 MB), then open `ShowMyMeet.xcodeproj` and run. Requires macOS 15 or later.
 
 ## Planned
 
-- Turn speech into text on the Mac, in Russian with English terms, and tell the speakers apart.
+- Tell the speakers apart.
 - Summaries, decisions and tasks after a meeting.
 - Notice a question addressed to you and suggest an answer from the project's documents and past meetings.
 

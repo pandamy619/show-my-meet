@@ -6,6 +6,7 @@ This describes what the code does today.
 
 - **Nothing leaves your Mac.** The app is sandboxed without network access, so macOS blocks any connection it tries to make. There is no analytics, no crash reporting, no account and no automatic update.
 - **What is recorded.** The sound of the app you are having a call in, and your microphone, in two files. Sound of other apps is not recorded. In a browser all of its tabs are recorded together, because macOS does not tell them apart.
+- **Text.** Speech is turned into text on this Mac by a model inside the app. The transcript is kept with the meeting and deleted with it.
 - **When it is recorded.** When a call begins in an app you gave a rule, or when you start a recording yourself. In an app the project does not know, recording starts with the call so its beginning is not lost, and the app asks. If you answer "Do not record", the recording is deleted. If you do not answer, it is kept until you do.
 - **Where it is kept.** Only in the app's container on this Mac, unencrypted, like your other documents. FileVault protects it when the Mac is off. Audio is kept until you delete the meeting.
 - **Deleting.** Deleting a meeting deletes its audio. Deleting a project moves its meetings to the inbox and deletes none of them.

@@ -6,4 +6,4 @@
 
 ## Nemotron Unified ASR 0.6B
 
-The speech model is not part of this repository. It is NVIDIA's [nemotron-labs-unified-asr-0.6b](https://huggingface.co/nvidia/nemotron-labs-unified-asr-0.6b), [converted to Core ML](https://huggingface.co/FluidInference/nemotron-labs-unified-asr-0.6b-coreml) by FluidInference, under the OpenMDW License 1.1.
+The speech model is not part of this repository, but the built app carries it. It is NVIDIA's [nemotron-labs-unified-asr-0.6b](https://huggingface.co/nvidia/nemotron-labs-unified-asr-0.6b), [converted to Core ML](https://huggingface.co/FluidInference/nemotron-labs-unified-asr-0.6b-coreml) by FluidInference, under the OpenMDW License 1.1.

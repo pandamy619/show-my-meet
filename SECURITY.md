@@ -14,4 +14,4 @@ There is no release yet. Fixes go to the `main` branch.
 - **Sandbox and Hardened Runtime** are on in Debug and Release. The only entitlement besides the sandbox is the microphone (`com.apple.security.device.audio-input`).
 - **No other processes.** The app starts none, opens no files or links in other apps, and uses no XPC of its own.
 - **Recordings are not encrypted by the app.** Other apps need your permission to read its container, which macOS enforces. An app with Full Disk Access can read it.
-- **No third-party code** today.
+- **Third-party code:** no packages. Speech recognition follows FluidAudio, see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The speech model is data; `make model` checks it against pinned SHA-256 sums.
