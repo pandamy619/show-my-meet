@@ -1,0 +1,92 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+
+# Xcode user data
+xcuserdata/
+*.xcuserstate
+*.xcscmblueprint
+*.xccheckout
+*.moved-aside
+*.xcodeproj/project.xcworkspace/xcuserdata/
+*.xcworkspace/xcuserdata/
+IDEWorkspaceChecks.plist
+
+# Build
+build/
+DerivedData/
+*.ipa
+*.dSYM
+*.dSYM.zip
+*.app
+*.dmg
+*.xcarchive
+timeline.xctimeline
+playground.xcworkspace
+
+# Swift Package Manager
+.build/
+.swiftpm/
+Packages/
+Package.pins
+
+# Fastlane
+fastlane/report.xml
+fastlane/Preview.html
+fastlane/screenshots/**/*.png
+fastlane/test_output
+
+# Secrets / local config
+*.xcconfig.local
+.env
+.env.*
+
+# Editors
+.vscode/
+.idea/
+*.swp
+*~
+
+# Local docs
+docs/
+CONTRIBUTING.md
+CLAUDE.md
+
+
+# Python
+__pycache__/
+*.pyc
+
+# Meeting data: recordings and transcripts never go into the repository
+/recordings/
+/transcripts/
+*.wav
+*.caf
+*.m4a
+*.aac
+*.flac
+*.mp3
+*.opus
+*.store
+*.store-shm
+*.store-wal
+*.sqlite
+
+# Models
+/models/
+*.mlmodel
+*.mlmodelc/
+*.mlpackage/
+*.onnx
+*.gguf
+*.safetensors
+
+# Signing
+*.p12
+*.cer
+*.mobileprovision
+*.provisionprofile
