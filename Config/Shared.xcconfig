@@ -1,0 +1,24 @@
+// Build settings every target shares. The project's Debug and Release configurations are based on this file.
+
+// Swift 6 with complete concurrency checking. Warnings fail the build.
+SWIFT_VERSION = 6.0
+SWIFT_STRICT_CONCURRENCY = complete
+SWIFT_TREAT_WARNINGS_AS_ERRORS = YES
+SWIFT_APPROACHABLE_CONCURRENCY = NO
+SWIFT_DEFAULT_ACTOR_ISOLATION = nonisolated
+
+MACOSX_DEPLOYMENT_TARGET = 15.0
+
+// Sandboxed and hardened, with no network access in either direction. Do not change these.
+// scripts/check_security.py checks the values every shipped target ends up with.
+ENABLE_APP_SANDBOX = YES
+ENABLE_HARDENED_RUNTIME = YES
+ENABLE_INCOMING_NETWORK_CONNECTIONS = NO
+ENABLE_OUTGOING_NETWORK_CONNECTIONS = NO
+
+// A Release build must never carry get-task-allow, so its entitlements are spelled out in
+// Config/ShowMyMeet.entitlements instead of being injected by Xcode.
+CODE_SIGN_INJECT_BASE_ENTITLEMENTS[config=Release] = NO
+
+MARKETING_VERSION = 0.0.1
+CURRENT_PROJECT_VERSION = 1

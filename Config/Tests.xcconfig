@@ -1,0 +1,4 @@
+// The unit tests: Shared.xcconfig through the project, with these overrides. The test bundle is never shipped. It runs
+// inside the app, which is sandboxed and hardened.
+ENABLE_APP_SANDBOX = NO
+ENABLE_HARDENED_RUNTIME = NO

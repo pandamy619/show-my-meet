@@ -1,0 +1,47 @@
+import AppKit
+import Foundation
+
+/// Builds the app's objects and owns them while it runs: the one place that wires them together.
+@MainActor
+final class AppContainer {
+    let library: LibraryModel
+    let recorder: RecordingCoordinator
+    private let store: LibraryStore
+
+    init() throws {
+        let folder = URL.applicationSupportDirectory.appending(path: "ShowMyMeet", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let store = LibraryStore(
+            modelContainer: try LibraryStore.makeContainer(at: folder.appending(path: "Library.store")))
+        let files = RecordingFiles(root: folder.appending(path: "Meetings", directoryHint: .isDirectory))
+        let microphone = MicrophoneRouter(source: Microphone())
+        let library = LibraryModel(store: store, files: files)
+        recorder = RecordingCoordinator(
+            services: RecordingCoordinator.Services(
+                apps: SystemAudioApps(), store: store, files: files, microphone: microphone,
+                makeCapture: { meeting, app in
+                    MeetingCapture(
+                        meeting: meeting, app: ProcessTap(processes: app.processes), microphone: microphone,
+                        files: files)
+                },
+                frontmostApp: { NSWorkspace.shared.frontmostApplication?.bundleURL?.path },
+                now: { Date() }))
+        recorder.onLibraryChange = { await library.reload() }
+        self.store = store
+        self.library = library
+    }
+
+    func run() async {
+        do {
+            let interrupted = try await store.closeInterrupted()
+            if interrupted > 0 {
+                AppLogger.library.notice("Kept \(interrupted) meetings interrupted by the last quit")
+            }
+            try await store.inbox(now: Date())
+        } catch {
+            AppLogger.library.error("Cannot prepare the library: \(String(describing: error), privacy: .private)")
+        }
+        await library.reload()
+        await recorder.run()
+    }
+}

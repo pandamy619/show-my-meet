@@ -1,0 +1,373 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+		BB0000000000000000000018 = {
+			isa = PBXContainerItemProxy;
+			containerPortal = BB0000000000000000000001;
+			proxyType = 1;
+			remoteGlobalIDString = BB0000000000000000000006;
+			remoteInfo = ShowMyMeet;
+		};
+		BB0000000000000000000004 = {
+			isa = PBXFileReference;
+			explicitFileType = wrapper.application;
+			includeInIndex = 0;
+			path = ShowMyMeet.app;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		BB0000000000000000000005 = {
+			isa = PBXFileReference;
+			explicitFileType = wrapper.cfbundle;
+			includeInIndex = 0;
+			path = ShowMyMeetTests.xctest;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		BB0000000000000000000008 = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.xcconfig;
+			path = Shared.xcconfig;
+			sourceTree = "<group>";
+		};
+		BB0000000000000000000009 = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.xcconfig;
+			path = Tests.xcconfig;
+			sourceTree = "<group>";
+		};
+		BB000000000000000000000A = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.plist.entitlements;
+			path = ShowMyMeet.entitlements;
+			sourceTree = "<group>";
+		};
+		BB000000000000000000000B = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.plist.xml;
+			path = Info.plist;
+			sourceTree = "<group>";
+		};
+		BB000000000000000000000D = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = ShowMyMeet;
+			sourceTree = "<group>";
+		};
+		BB000000000000000000000E = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = ShowMyMeetTests;
+			sourceTree = "<group>";
+		};
+		BB000000000000000000001B = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BB000000000000000000001E = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BB0000000000000000000002 = {
+			isa = PBXGroup;
+			children = (
+				BB000000000000000000000C,
+				BB000000000000000000000D,
+				BB000000000000000000000E,
+				BB0000000000000000000003,
+			);
+			sourceTree = "<group>";
+		};
+		BB0000000000000000000003 = {
+			isa = PBXGroup;
+			children = (
+				BB0000000000000000000004,
+				BB0000000000000000000005,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		BB000000000000000000000C = {
+			isa = PBXGroup;
+			children = (
+				BB0000000000000000000008,
+				BB0000000000000000000009,
+				BB000000000000000000000A,
+				BB000000000000000000000B,
+			);
+			path = Config;
+			sourceTree = "<group>";
+		};
+		BB0000000000000000000006 = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = BB0000000000000000000014;
+			buildPhases = (
+				BB000000000000000000001A,
+				BB000000000000000000001B,
+				BB000000000000000000001C,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				BB000000000000000000000D,
+			);
+			name = ShowMyMeet;
+			packageProductDependencies = (
+			);
+			productName = ShowMyMeet;
+			productReference = BB0000000000000000000004;
+			productType = "com.apple.product-type.application";
+		};
+		BB0000000000000000000007 = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = BB0000000000000000000017;
+			buildPhases = (
+				BB000000000000000000001D,
+				BB000000000000000000001E,
+				BB000000000000000000001F,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				BB0000000000000000000019,
+			);
+			fileSystemSynchronizedGroups = (
+				BB000000000000000000000E,
+			);
+			name = ShowMyMeetTests;
+			packageProductDependencies = (
+			);
+			productName = ShowMyMeetTests;
+			productReference = BB0000000000000000000005;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		BB0000000000000000000001 = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastUpgradeCheck = 2700;
+				TargetAttributes = {
+					BB0000000000000000000006 = {
+						CreatedOnToolsVersion = 27.2;
+					};
+					BB0000000000000000000007 = {
+						CreatedOnToolsVersion = 27.2;
+						TestTargetID = BB0000000000000000000006;
+					};
+				};
+			};
+			buildConfigurationList = BB0000000000000000000011;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+				ru,
+			);
+			mainGroup = BB0000000000000000000002;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = BB0000000000000000000003;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				BB0000000000000000000006,
+				BB0000000000000000000007,
+			);
+		};
+		BB000000000000000000001C = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BB000000000000000000001F = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BB000000000000000000001A = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BB000000000000000000001D = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BB0000000000000000000019 = {
+			isa = PBXTargetDependency;
+			target = BB0000000000000000000006;
+			targetProxy = BB0000000000000000000018;
+		};
+		BB000000000000000000000F = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = BB0000000000000000000008;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CODE_SIGN_IDENTITY = "-";
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		BB0000000000000000000010 = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = BB0000000000000000000008;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CODE_SIGN_IDENTITY = "-";
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+			};
+			name = Release;
+		};
+		BB0000000000000000000012 = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Config/ShowMyMeet.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_PREVIEWS = YES;
+				ENABLE_RESOURCE_ACCESS_AUDIO_INPUT = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Config/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Show My Meet";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
+				INFOPLIST_KEY_LSUIElement = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.pandamy619.ShowMyMeet;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+			};
+			name = Debug;
+		};
+		BB0000000000000000000013 = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Config/ShowMyMeet.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_PREVIEWS = YES;
+				ENABLE_RESOURCE_ACCESS_AUDIO_INPUT = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Config/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Show My Meet";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
+				INFOPLIST_KEY_LSUIElement = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.pandamy619.ShowMyMeet;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+			};
+			name = Release;
+		};
+		BB0000000000000000000015 = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = BB0000000000000000000009;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.pandamy619.ShowMyMeetTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/ShowMyMeet.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/ShowMyMeet";
+			};
+			name = Debug;
+		};
+		BB0000000000000000000016 = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = BB0000000000000000000009;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.pandamy619.ShowMyMeetTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/ShowMyMeet.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/ShowMyMeet";
+			};
+			name = Release;
+		};
+		BB0000000000000000000011 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BB000000000000000000000F,
+				BB0000000000000000000010,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		BB0000000000000000000014 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BB0000000000000000000012,
+				BB0000000000000000000013,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		BB0000000000000000000017 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BB0000000000000000000015,
+				BB0000000000000000000016,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+	};
+	rootObject = BB0000000000000000000001;
+}
