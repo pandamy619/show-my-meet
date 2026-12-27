@@ -11,6 +11,7 @@ struct ShowMyMeetApp: App {
             } else {
                 VStack(alignment: .leading, spacing: 12) {
                     Text("Your meetings cannot be opened. Nothing was changed.")
+                        .fixedSize(horizontal: false, vertical: true)
                     Button("Quit") { NSApp.terminate(nil) }.buttonStyle(.regular)
                 }
                 .padding(16).frame(width: 350, alignment: .leading)

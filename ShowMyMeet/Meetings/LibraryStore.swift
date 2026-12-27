@@ -244,7 +244,7 @@ extension RoutingRuleRecord {
         guard let project, let mode = StartMode(rawValue: startMode) else {
             return nil
         }
-        return RoutingRule(bundleID: bundleID, appName: appName, projectID: project.id, startMode: mode)
+        return RoutingRule(bundleID: bundleID, appName: appName.isEmpty ? bundleID : appName, projectID: project.id, startMode: mode)
     }
 }
 

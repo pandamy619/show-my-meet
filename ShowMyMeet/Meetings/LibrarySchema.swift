@@ -11,7 +11,8 @@ enum LibrarySchemaV1: VersionedSchema {
     final class ProjectRecord {
         @Attribute(.unique) var id: UUID
         var name: String
-        var color: String
+        /// Added after the first build. An added attribute needs a default, or older libraries do not open.
+        var color: String = ProjectColor.gray.rawValue
         var createdAt: Date
         /// The project meetings go to when no rule names another. There is exactly one and it cannot be deleted.
         var isInbox: Bool
@@ -32,7 +33,8 @@ enum LibrarySchemaV1: VersionedSchema {
     final class RoutingRuleRecord {
         /// One rule per app.
         @Attribute(.unique) var bundleID: String
-        var appName: String
+        /// Added after the first build.
+        var appName: String = ""
         var startMode: String
         var project: ProjectRecord?
 
