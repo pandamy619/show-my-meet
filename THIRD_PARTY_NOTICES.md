@@ -7,3 +7,7 @@
 ## Nemotron Unified ASR 0.6B
 
 The speech model is not part of this repository, but the built app carries it. It is NVIDIA's [nemotron-labs-unified-asr-0.6b](https://huggingface.co/nvidia/nemotron-labs-unified-asr-0.6b), [converted to Core ML](https://huggingface.co/FluidInference/nemotron-labs-unified-asr-0.6b-coreml) by FluidInference, under the OpenMDW License 1.1.
+
+## pyannote Community-1
+
+The voice models are not part of this repository, but the built app carries them: `Segmentation`, `FBank` and `Embedding` of [speaker-diarization-coreml](https://huggingface.co/FluidInference/speaker-diarization-coreml). They are modified Core ML conversions by Fluid Inference of [pyannote/speaker-diarization-community-1](https://huggingface.co/pyannote/speaker-diarization-community-1) by pyannote, whose embedding model comes from [WeSpeaker](https://github.com/wenet-e2e/wespeaker), under [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/). Their notice is in the app as `SpeechModel/voices/NOTICE.md`.
