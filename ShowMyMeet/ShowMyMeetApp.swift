@@ -23,7 +23,8 @@ struct ShowMyMeetApp: App {
 
         Window("Show My Meet", id: MainWindow.id) {
             if let container = delegate.container {
-                MainWindow(recorder: container.recorder, library: container.library)
+                MainWindow(
+                    recorder: container.recorder, transcripts: container.transcripts, library: container.library)
             }
         }
         .windowStyle(.hiddenTitleBar)

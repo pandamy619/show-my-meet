@@ -7,6 +7,7 @@ final class AppContainer {
     let library: LibraryModel
     let recorder: RecordingCoordinator
     let settings = AppSettings(defaults: .standard)
+    let transcripts: TranscriptionCenter
     private let store: LibraryStore
 
     init() throws {
@@ -17,9 +18,13 @@ final class AppContainer {
         let files = RecordingFiles(root: folder.appending(path: "Meetings", directoryHint: .isDirectory))
         let microphone = MicrophoneRouter(source: Microphone())
         let library = LibraryModel(store: store, files: files)
+        let transcripts = TranscriptionCenter(
+            recognizer: SpeechModel(bundle: .main), store: store, files: files)
+        library.onDelete = { transcripts.forget($0) }
         recorder = RecordingCoordinator(
             services: RecordingCoordinator.Services(
                 apps: SystemAudioApps(), store: store, settings: settings, files: files, microphone: microphone,
+                transcripts: transcripts,
                 makeCapture: { meeting, app in
                     MeetingCapture(
                         meeting: meeting, app: ProcessTap(processes: app.processes), microphone: microphone,
@@ -30,6 +35,7 @@ final class AppContainer {
         recorder.onLibraryChange = { await library.reload() }
         self.store = store
         self.library = library
+        self.transcripts = transcripts
     }
 
     func run() async {
@@ -43,6 +49,8 @@ final class AppContainer {
             AppLogger.library.error("Cannot prepare the library: \(String(describing: error), privacy: .private)")
         }
         await library.reload()
+        async let old: Void = transcripts.finishOld()
         await recorder.run()
+        await old
     }
 }

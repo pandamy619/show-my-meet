@@ -7,45 +7,6 @@ protocol SampleSink {
     func close()
 }
 
-/// A mono 16 kHz Float32 CAF file, what speech recognition needs. Uncompressed: it stays readable if the app crashes,
-/// and Float32 keeps quiet calls intact (a tap can be six times quieter than the app).
-final class CAFFile: SampleSink {
-    private let file: AVAudioFile
-
-    init(at url: URL) throws {
-        file = try AVAudioFile(
-            forWriting: url,
-            settings: [
-                AVFormatIDKey: kAudioFormatLinearPCM, AVSampleRateKey: TrackWriter.sampleRate,
-                AVNumberOfChannelsKey: 1, AVLinearPCMBitDepthKey: 32, AVLinearPCMIsFloatKey: true,
-            ], commonFormat: .pcmFormatFloat32, interleaved: false)
-    }
-
-    func write(_ samples: [Float]) throws {
-        guard !samples.isEmpty else {
-            return
-        }
-        guard
-            let buffer = AVAudioPCMBuffer(
-                pcmFormat: file.processingFormat, frameCapacity: AVAudioFrameCount(samples.count)),
-            let data = buffer.floatChannelData
-        else {
-            throw CocoaError(.fileWriteUnknown)
-        }
-        buffer.frameLength = AVAudioFrameCount(samples.count)
-        samples.withUnsafeBufferPointer { source in
-            if let base = source.baseAddress {
-                data[0].update(from: base, count: samples.count)
-            }
-        }
-        try file.write(from: buffer)
-    }
-
-    func close() {
-        file.close()
-    }
-}
-
 /// Writes one track so that second N of the file is second N of the meeting.
 ///
 /// Core Audio sends nothing while an app is silent, a device restarts, or the microphone belongs to another meeting.

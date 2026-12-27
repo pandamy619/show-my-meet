@@ -187,6 +187,49 @@ actor LibraryStore {
         }
     }
 
+    // MARK: Transcripts
+
+    /// In the order they were said.
+    func phrases(of meeting: UUID) throws -> [TranscriptLine] {
+        let descriptor = FetchDescriptor<PhraseRecord>(
+            predicate: #Predicate { $0.meeting?.id == meeting }, sortBy: [SortDescriptor(\.start)])
+        return try modelContext.fetch(descriptor).compactMap(\.value)
+    }
+
+    func addPhrases(_ lines: [TranscriptLine], to meetingID: UUID) throws {
+        try write { context in
+            let record = try meeting(meetingID, in: context)
+            for line in lines {
+                context.insert(PhraseRecord(line, meeting: record))
+            }
+        }
+    }
+
+    /// Before a meeting is transcribed from the start.
+    func deletePhrases(of meetingID: UUID) throws {
+        try write { context in
+            for phrase in try meeting(meetingID, in: context).phrases {
+                context.delete(phrase)
+            }
+        }
+    }
+
+    func setTranscribed(_ id: UUID) throws {
+        try write { context in
+            try meeting(id, in: context).isTranscribed = true
+        }
+    }
+
+    /// Meetings that are over but have no complete transcript, newest first.
+    func untranscribedMeetings() throws -> [UUID] {
+        let completed = MeetingStatus.completed.rawValue
+        return try modelContext.fetch(
+            FetchDescriptor<MeetingRecord>(
+                predicate: #Predicate { !$0.isTranscribed && $0.status == completed },
+                sortBy: [SortDescriptor(\.startedAt, order: .reverse)])
+        ).map(\.id)
+    }
+
     // MARK: Lookup
 
     private static func checked(_ name: String) throws -> String {
@@ -244,7 +287,16 @@ extension RoutingRuleRecord {
         guard let project, let mode = StartMode(rawValue: startMode) else {
             return nil
         }
-        return RoutingRule(bundleID: bundleID, appName: appName.isEmpty ? bundleID : appName, projectID: project.id, startMode: mode)
+        return RoutingRule(
+            bundleID: bundleID, appName: appName.isEmpty ? bundleID : appName, projectID: project.id, startMode: mode)
+    }
+}
+
+extension PhraseRecord {
+    fileprivate var value: TranscriptLine? {
+        Track(rawValue: track).map { track in
+            TranscriptLine(id: id, track: track, phrase: TranscriptPhrase(start: start, end: end, text: text))
+        }
     }
 }
 

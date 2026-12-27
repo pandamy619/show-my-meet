@@ -51,23 +51,6 @@ struct TrackWriterTests {
         }
     }
 
-    @Test func theFileIsReadableBeforeItIsClosed() throws {
-        let url = FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).caf")
-        defer { try? FileManager.default.removeItem(at: url) }
-        let file = try CAFFile(at: url)
-        for _ in 0..<20 {
-            try file.write([Float](repeating: 0.0001, count: 16_000))
-        }
-        // As after a crash: nobody closed it.
-        let crashed = FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).caf")
-        defer { try? FileManager.default.removeItem(at: crashed) }
-        try FileManager.default.copyItem(at: url, to: crashed)
-        let read = try AVAudioFile(forReading: crashed)
-        #expect(read.length >= 10 * 16_000, "at most 10 seconds may be lost")
-        file.close()
-        #expect(try AVAudioFile(forReading: url).length == 20 * 16_000)
-    }
-
     @Test func stereoIsAveraged() throws {
         let format = try #require(
             AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 48_000, channels: 2, interleaved: true))

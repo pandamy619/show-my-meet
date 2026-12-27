@@ -29,6 +29,7 @@ final class RecordingCoordinator {
         let settings: AppSettings
         let files: RecordingFiles
         let microphone: MicrophoneRouter
+        let transcripts: TranscriptionCenter
         let makeCapture: @MainActor (UUID, AudioApp) -> any MeetingCapturing
         /// Bundle path of the app in front, to know in which of two calls the owner speaks.
         let frontmostApp: @MainActor () -> String?
@@ -222,6 +223,7 @@ final class RecordingCoordinator {
             try await services.store.addDraft(
                 id, app: app.source, title: app.source.name, projectID: projectID, now: now)
             try await capture.start()
+            services.transcripts.recordingStarted(id)
             failedApp = nil
             speakingIn = speakingIn ?? id
         } catch {
@@ -250,6 +252,7 @@ final class RecordingCoordinator {
         levels[recording.id] = nil
         let endedAt = services.now()
         await captures.removeValue(forKey: recording.id)?.stop()
+        services.transcripts.recordingEnded(recording.id)
         if speakingIn == recording.id {
             speakingIn = recordings.count == 1 ? recordings.first?.id : nil
         }
@@ -268,6 +271,7 @@ final class RecordingCoordinator {
 
     /// The row first, then the audio: a failure in between leaves files without a meeting, never the reverse.
     private func remove(_ id: UUID) async {
+        services.transcripts.forget(id)
         await save {
             do {
                 try await self.services.store.deleteMeeting(id)

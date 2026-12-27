@@ -63,6 +63,7 @@ struct RecordingCoordinatorTests {
             services: RecordingCoordinator.Services(
                 apps: apps, store: library.store, settings: settings, files: files,
                 microphone: MicrophoneRouter(source: FakeSource()),
+                transcripts: TranscriptionCenter(recognizer: nil, store: library.store, files: files),
                 makeCapture: { meeting, _ in
                     let capture = FakeCapture(files: files, meeting: meeting, fails: world.captureFails)
                     world.captures.append(capture)

@@ -4,6 +4,7 @@ struct MeetingPage: View {
     let meeting: Meeting
     let recorder: RecordingCoordinator
     let library: LibraryModel
+    let transcripts: TranscriptionCenter
     @State private var saved: MeetingLevels?
     @State private var title = ""
     @State private var isRenaming = false
@@ -55,6 +56,7 @@ struct MeetingPage: View {
             if recording != nil, recorder.recordings.count > 1 {
                 SpeakingPicker(recorder: recorder).frame(maxWidth: 420)
             }
+            TranscriptView(meeting: meeting, transcripts: transcripts)
         }
         .padding(.horizontal, 20).padding(.top, 18).padding(.bottom, 20)
         .task(id: meeting.status) { saved = await library.levels(of: meeting) }

@@ -99,6 +99,10 @@ class CheckTests(unittest.TestCase):
         self.add_source("let key = URLResourceKey.contentModificationDateKey\n")
         self.assertTrue(any("FileTimestamp" in error for error in check_privacy_manifest.run_checks(self.root)))
 
+    def test_only_the_model_folder_is_copied_as_it_is(self):
+        self.replace("ShowMyMeet.xcodeproj/project.pbxproj", "path = SpeechModel;", "path = Other;")
+        self.assertTrue(any("synchronized folders" in error for error in check_privacy_manifest.run_checks(self.root)))
+
 
 if __name__ == "__main__":
     unittest.main()

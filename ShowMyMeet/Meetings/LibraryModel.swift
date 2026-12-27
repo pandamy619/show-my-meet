@@ -12,6 +12,8 @@ final class LibraryModel {
     var hasFailed = false
     /// Waiting for the owner to confirm.
     var meetingToDelete: Meeting?
+    /// Called before a meeting is deleted.
+    @ObservationIgnored var onDelete: @MainActor (UUID) -> Void = { _ in }
 
     @ObservationIgnored private let store: LibraryStore
     @ObservationIgnored private let files: RecordingFiles
@@ -103,6 +105,7 @@ final class LibraryModel {
 
     /// Deletes the meeting and its audio.
     func delete(_ meeting: Meeting) async {
+        onDelete(meeting.id)
         await change {
             try await self.store.deleteMeeting(meeting.id)
             try self.files.delete(meeting.id)

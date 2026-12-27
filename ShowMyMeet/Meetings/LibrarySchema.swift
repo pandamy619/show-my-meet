@@ -5,7 +5,9 @@ import SwiftData
 /// migration may change it.
 enum LibrarySchemaV1: VersionedSchema {
     static let versionIdentifier = Schema.Version(1, 0, 0)
-    static var models: [any PersistentModel.Type] { [ProjectRecord.self, RoutingRuleRecord.self, MeetingRecord.self] }
+    static var models: [any PersistentModel.Type] {
+        [ProjectRecord.self, RoutingRuleRecord.self, MeetingRecord.self, PhraseRecord.self]
+    }
 
     @Model
     final class ProjectRecord {
@@ -57,6 +59,9 @@ enum LibrarySchemaV1: VersionedSchema {
         var endedAt: Date?
         /// The app quit or crashed while this meeting was being recorded.
         var wasInterrupted: Bool
+        /// The transcript is complete. Added after the first build.
+        var isTranscribed: Bool = false
+        @Relationship(deleteRule: .cascade, inverse: \PhraseRecord.meeting) var phrases: [PhraseRecord] = []
         var project: ProjectRecord?
 
         init(id: UUID, title: String, app: SourceApp, status: MeetingStatus, startedAt: Date, project: ProjectRecord) {
@@ -72,6 +77,29 @@ enum LibrarySchemaV1: VersionedSchema {
     }
 }
 
+extension LibrarySchemaV1 {
+    @Model
+    final class PhraseRecord {
+        @Attribute(.unique) var id: UUID
+        var track: String
+        /// Seconds from the beginning of the meeting.
+        var start: Double
+        var end: Double
+        var text: String
+        var meeting: MeetingRecord?
+
+        init(_ line: TranscriptLine, meeting: MeetingRecord) {
+            id = line.id
+            track = line.track.rawValue
+            start = line.phrase.start
+            end = line.phrase.end
+            text = line.phrase.text
+            self.meeting = meeting
+        }
+    }
+}
+
+typealias PhraseRecord = LibrarySchemaV1.PhraseRecord
 typealias ProjectRecord = LibrarySchemaV1.ProjectRecord
 typealias RoutingRuleRecord = LibrarySchemaV1.RoutingRuleRecord
 typealias MeetingRecord = LibrarySchemaV1.MeetingRecord

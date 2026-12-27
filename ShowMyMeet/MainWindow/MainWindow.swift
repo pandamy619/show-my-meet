@@ -9,6 +9,7 @@ struct MainWindow: View {
     static let id = "main"
 
     let recorder: RecordingCoordinator
+    let transcripts: TranscriptionCenter
     @Bindable var library: LibraryModel
     @State private var page: Page?
 
@@ -33,7 +34,7 @@ struct MainWindow: View {
         switch page {
         case .meeting(let id):
             if let meeting = library.meetings.first(where: { $0.id == id }) {
-                MeetingPage(meeting: meeting, recorder: recorder, library: library).id(id)
+                MeetingPage(meeting: meeting, recorder: recorder, library: library, transcripts: transcripts).id(id)
             } else {
                 projectPage(library.inboxID)
             }

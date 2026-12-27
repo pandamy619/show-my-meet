@@ -472,6 +472,17 @@
         }
       }
     },
+    "Me" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Я"
+          }
+        }
+      }
+    },
     "Microphone" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -571,6 +582,17 @@
         }
       }
     },
+    "Nothing was said" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На встрече ничего не прозвучало"
+          }
+        }
+      }
+    },
     "Now %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -633,6 +655,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Оранжевый"
+          }
+        }
+      }
+    },
+    "Others" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Собеседники"
           }
         }
       }
@@ -937,6 +970,17 @@
         }
       }
     },
+    "Text appears here as people speak" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Текст появится здесь по мере разговора"
+          }
+        }
+      }
+    },
     "The call in %@ is being recorded" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -977,6 +1021,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Встречи останутся. Отменить это нельзя."
+          }
+        }
+      }
+    },
+    "The transcript is not complete. The sound is safe: the app tries again when it next opens." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Расшифровка не полная. Звук сохранён: приложение попробует ещё раз при следующем запуске."
+          }
+        }
+      }
+    },
+    "This build of the app has no speech model" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В этой сборке приложения нет модели речи"
+          }
+        }
+      }
+    },
+    "To the last line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "К последней реплике"
+          }
+        }
+      }
+    },
+    "Transcript" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Расшифровка"
           }
         }
       }

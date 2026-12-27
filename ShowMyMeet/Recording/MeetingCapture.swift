@@ -27,7 +27,7 @@ actor MeetingCapture: MeetingCapturing {
 
     init(
         meeting: UUID, app: any AppAudioSource, microphone: MicrophoneRouter, files: RecordingFiles,
-        makeSink: @escaping MakeSink = { try CAFFile(at: $0) },
+        makeSink: @escaping MakeSink = { try TrackFileWriter(at: $0) },
         now: @escaping @Sendable () -> TimeInterval = { HostClock.now() }
     ) {
         self.meeting = meeting

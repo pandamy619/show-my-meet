@@ -54,6 +54,9 @@ MANIFEST = "PrivacyInfo.xcprivacy"
 APPLICATION = "com.apple.product-type.application"
 APP_EXTENSION = "com.apple.product-type.app-extension"
 SHIPPED_PRODUCT_TYPES = {APPLICATION, APP_EXTENSION}
+# Folders copied into the app as they are, listed in the project one by one. They hold data, no code:
+# check_security.py looks for executables in all of the app.
+RESOURCE_FOLDERS = {"SpeechModel"}
 
 USER_DEFAULTS = "NSPrivacyAccessedAPICategoryUserDefaults"
 FILE_TIMESTAMP = "NSPrivacyAccessedAPICategoryFileTimestamp"
@@ -240,6 +243,13 @@ def _matches(relative: str, exceptions: List[str]) -> bool:
     return any(relative == item or relative.startswith(item.rstrip("/") + "/") for item in exceptions)
 
 
+def _is_resource_folder(objects: dict, build_file_ref: object) -> bool:
+    build_file = objects.get(build_file_ref)
+    reference = objects.get(build_file.get("fileRef")) if isinstance(build_file, dict) else None
+    return (isinstance(reference, dict) and reference.get("lastKnownFileType") == "folder"
+            and reference.get("sourceTree") == "<group>" and reference.get("path") in RESOURCE_FOLDERS)
+
+
 def target_files(root: str) -> List[Tuple[str, str, List[str], List[str]]]:
     """[(target name, product type, files it builds, package products)] for every shipped target.
 
@@ -280,7 +290,10 @@ def target_files(root: str) -> List[Tuple[str, str, List[str], List[str]]]:
             phase = objects.get(phase_ref)
             if not isinstance(phase, dict):
                 raise CheckError("build phase %r of %s is missing" % (phase_ref, name))
-            if phase.get("isa") in ("PBXSourcesBuildPhase", "PBXResourcesBuildPhase") and phase.get("files"):
+            files = phase.get("files") or []
+            if phase.get("isa") == "PBXResourcesBuildPhase":
+                files = [item for item in files if not _is_resource_folder(objects, item)]
+            if phase.get("isa") in ("PBXSourcesBuildPhase", "PBXResourcesBuildPhase") and files:
                 raise CheckError("target %s lists files in its %s; this check reads only synchronized folders"
                                  % (name, phase.get("isa")))
         own = target.get("fileSystemSynchronizedGroups", [])

@@ -30,6 +30,14 @@ struct Screenshots {
         }
     }
 
+    private static let phrases: [TranscriptLine] = [
+        (Track.app, 1900.0, "По личному кабинету: вёрстка готова, остались платежи и проверка на staging."),
+        (.app, 1918, "На staging пока старая версия API, поэтому оплату проверить нельзя."),
+        (.microphone, 1940, "Новую версию выкатим сегодня вечером, миграция уже прошла ревью."),
+        (.app, 1961, "Олег, тогда ты завтра прогонишь оплату?"),
+        (.app, 1969, "Да, до обеда пришлю отчёт."),
+    ].map { TranscriptLine(id: UUID(), track: $0, phrase: TranscriptPhrase(start: $1, end: $1 + 4, text: $2)) }
+
     private final class World {
         var now = Date.start
     }
@@ -60,13 +68,15 @@ struct Screenshots {
         let settings = AppSettings(defaults: try #require(UserDefaults(suiteName: temporary.folder.path)))
         settings.ignoredApps = [SourceApp(bundleID: "f", name: "FaceTime"), SourceApp(bundleID: "d", name: "Discord")]
         let library = LibraryModel(store: store, files: files)
+        let transcripts = TranscriptionCenter(recognizer: nil, store: store, files: files)
         let zoom = SourceApp(bundleID: "us.zoom.xos", name: "Zoom")
         let calls = [zoom, .telegram].map { AudioApp.fake($0, microphone: true, sound: true) }
         let world = World()
         let recorder = RecordingCoordinator(
             services: RecordingCoordinator.Services(
                 apps: Apps(apps: calls), store: store, settings: settings, files: files,
-                microphone: MicrophoneRouter(source: FakeSource()), makeCapture: { _, _ in Capture(seconds: 2052) },
+                microphone: MicrophoneRouter(source: FakeSource()), transcripts: transcripts,
+                makeCapture: { _, _ in Capture(seconds: 2052) },
                 frontmostApp: { nil }, now: { world.now }))
         recorder.onLibraryChange = { await library.reload() }
 
@@ -92,17 +102,23 @@ struct Screenshots {
         let project = try #require(library.projects.first { $0.id == client.id })
         let empty = try #require(library.projects.first { $0.id == work.id })
 
-        try await savePages(recorder, library, meeting: meeting, projects: [project, empty])
+        try await store.addPhrases(Self.phrases, to: meeting.id)
+        await transcripts.load(meeting.id)
+        try await savePages(recorder, library, transcripts, meeting: meeting, projects: [project, empty])
         try await savePanels(recorder, library, settings, project: project)
     }
 
     private func savePages(
-        _ recorder: RecordingCoordinator, _ library: LibraryModel, meeting: Meeting, projects: [Project]
+        _ recorder: RecordingCoordinator, _ library: LibraryModel, _ transcripts: TranscriptionCenter,
+        meeting: Meeting, projects: [Project]
     ) async throws {
-        try await save(MainWindow(recorder: recorder, library: library), "window", width: 1280, height: 820)
         try await save(
-            MeetingPage(meeting: meeting, recorder: recorder, library: library).background(Color(.Theme.background)),
-            "meeting", width: 1000, height: 420)
+            MainWindow(recorder: recorder, transcripts: transcripts, library: library), "window", width: 1280,
+            height: 820)
+        try await save(
+            MeetingPage(meeting: meeting, recorder: recorder, library: library, transcripts: transcripts).background(
+                Color(.Theme.background)),
+            "meeting", width: 1000, height: 720)
         for (page, name) in zip(projects, ["project", "empty"]) {
             try await save(
                 ProjectPage(project: page, recorder: recorder, library: library, page: .constant(nil))

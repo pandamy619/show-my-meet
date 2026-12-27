@@ -90,3 +90,7 @@ __pycache__/
 *.cer
 *.mobileprovision
 *.provisionprofile
+
+# The speech model inside the app: downloaded by make model
+/SpeechModel/*
+!/SpeechModel/README.md

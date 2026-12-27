@@ -5,6 +5,16 @@
 	};
 	objectVersion = 77;
 	objects = {
+		BB00000000000000000000F2 = {
+			isa = PBXBuildFile;
+			fileRef = BB00000000000000000000F1;
+		};
+		BB00000000000000000000F1 = {
+			isa = PBXFileReference;
+			lastKnownFileType = folder;
+			path = SpeechModel;
+			sourceTree = "<group>";
+		};
 		BB0000000000000000000018 = {
 			isa = PBXContainerItemProxy;
 			containerPortal = BB0000000000000000000001;
@@ -77,6 +87,7 @@
 		BB0000000000000000000002 = {
 			isa = PBXGroup;
 			children = (
+				BB00000000000000000000F1,
 				BB000000000000000000000C,
 				BB000000000000000000000D,
 				BB000000000000000000000E,
@@ -187,6 +198,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				BB00000000000000000000F2,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

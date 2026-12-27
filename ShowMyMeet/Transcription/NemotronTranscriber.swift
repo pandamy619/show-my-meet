@@ -6,25 +6,18 @@ enum NemotronError: Error {
     case unexpectedOutput(String)
 }
 
-/// Live speech recognition with NVIDIA's Nemotron Unified ASR 0.6B, converted to Core ML by FluidInference.
+/// NVIDIA's Nemotron Unified ASR 0.6B, converted to Core ML by FluidInference.
 ///
-/// The model reads the sound in overlapping windows (`StreamWindow`); a greedy transducer turns each new frame into
-/// pieces of words. Nothing said is ever revised. One instance transcribes one track.
-actor NemotronTranscriber: Transcriber {
+/// Core ML allows one prediction at a time on a model, so this actor owns it and all tracks take turns.
+actor NemotronModel {
     /// The variant with the least delay, 0.56 s.
     static let shape = StreamWindow.Shape(past: 70, chunk: 2, future: 5)
-    /// The language prompt of the model: Russian. English terms come out as they are spoken or in Latin letters.
-    private static let russian: Int32 = 11
 
     private let encoder: MLModel
-    private let decoder: TransducerDecoder
+    private let network: MLModel
+    private let joint: MLModel
     private let vocabulary: [String]
-    private let features: SpeechFeatures
-    private var window = StreamWindow(shape: NemotronTranscriber.shape)
-    private var words = WordAssembler()
-    /// Sound a later step still needs, and the position of its first sample in the track.
-    private var sound: [Float] = []
-    private var soundStart = 0
+    private var streams: [UUID: NemotronStream] = [:]
 
     /// - Parameter folder: holds the `nemotron_unified_*.mlmodelc` bundles and `vocab.json`.
     init(folder: URL) async throws {
@@ -32,12 +25,95 @@ actor NemotronTranscriber: Transcriber {
         let name = "nemotron_unified_encoder_streaming_\(shape.past)_\(shape.chunk)_\(shape.future)_int8.mlmodelc"
         // The int8 encoder does not run on the GPU.
         encoder = try await Self.load(name, in: folder, units: .cpuAndNeuralEngine)
-        decoder = try TransducerDecoder(
-            network: try await Self.load("nemotron_unified_decoder.mlmodelc", in: folder, units: .cpuOnly),
-            joint: try await Self.load(
-                "nemotron_unified_joint_decision_single_step.mlmodelc", in: folder, units: .cpuOnly))
+        network = try await Self.load("nemotron_unified_decoder.mlmodelc", in: folder, units: .cpuOnly)
+        joint = try await Self.load(
+            "nemotron_unified_joint_decision_single_step.mlmodelc", in: folder, units: .cpuOnly)
         vocabulary = try Self.vocabulary(at: folder.appending(path: "vocab.json"))
-        features = try SpeechFeatures(samples: shape.samples)
+    }
+
+    func open() throws -> UUID {
+        let id = UUID()
+        let decoder = try TransducerDecoder(network: network, joint: joint)
+        streams[id] = try NemotronStream(encoder: encoder, decoder: decoder, vocabulary: vocabulary)
+        return id
+    }
+
+    func append(_ samples: [Float], to id: UUID) throws -> [RecognizedWord] {
+        try streams[id]?.append(samples) ?? []
+    }
+
+    func finish(_ id: UUID) throws -> [RecognizedWord] {
+        try streams.removeValue(forKey: id)?.finish() ?? []
+    }
+
+    func close(_ id: UUID) {
+        streams[id] = nil
+    }
+
+    private static func load(_ name: String, in folder: URL, units: MLComputeUnits) async throws -> MLModel {
+        let configuration = MLModelConfiguration()
+        configuration.computeUnits = units
+        return try await MLModel.load(contentsOf: folder.appending(path: name), configuration: configuration)
+    }
+
+    private static func vocabulary(at url: URL) throws -> [String] {
+        guard let data = FileManager.default.contents(atPath: url.path) else {
+            throw NemotronError.unreadableVocabulary
+        }
+        let pieces = try JSONDecoder().decode([String: String].self, from: data)
+        let ordered = (0..<pieces.count).compactMap { pieces[String($0)] }
+        guard !ordered.isEmpty, ordered.count == pieces.count else {
+            throw NemotronError.unreadableVocabulary
+        }
+        return ordered
+    }
+}
+
+/// Live speech recognition with the Nemotron model, for one stretch of one track.
+final class NemotronTranscriber: Transcriber {
+    private let model: NemotronModel
+    private let stream: UUID
+
+    init(model: NemotronModel) async throws {
+        self.model = model
+        stream = try await model.open()
+    }
+
+    deinit {
+        // Does nothing after `finish`; a track that stopped early leaves nothing behind.
+        Task { [model, stream] in await model.close(stream) }
+    }
+
+    func append(_ samples: [Float]) async throws -> [RecognizedWord] {
+        try await model.append(samples, to: stream)
+    }
+
+    func finish() async throws -> [RecognizedWord] {
+        try await model.finish(stream)
+    }
+}
+
+/// The state of one transcription. The model reads the sound in overlapping windows (`StreamWindow`); a greedy
+/// transducer turns each new frame into pieces of words. Nothing said is ever revised.
+private final class NemotronStream {
+    /// The language prompt of the model: Russian. English terms come out as they are spoken or in Latin letters.
+    private static let russian: Int32 = 11
+
+    private let encoder: MLModel
+    private let decoder: TransducerDecoder
+    private let vocabulary: [String]
+    private let features: SpeechFeatures
+    private var window = StreamWindow(shape: NemotronModel.shape)
+    private var words = WordAssembler()
+    /// Sound a later step still needs, and the position of its first sample in the track.
+    private var sound: [Float] = []
+    private var soundStart = 0
+
+    init(encoder: MLModel, decoder: TransducerDecoder, vocabulary: [String]) throws {
+        self.encoder = encoder
+        self.decoder = decoder
+        self.vocabulary = vocabulary
+        features = try SpeechFeatures(samples: NemotronModel.shape.samples)
     }
 
     func append(_ samples: [Float]) throws -> [RecognizedWord] {
@@ -93,24 +169,6 @@ actor NemotronTranscriber: Transcriber {
             }
         }
         return found
-    }
-
-    private static func load(_ name: String, in folder: URL, units: MLComputeUnits) async throws -> MLModel {
-        let configuration = MLModelConfiguration()
-        configuration.computeUnits = units
-        return try await MLModel.load(contentsOf: folder.appending(path: name), configuration: configuration)
-    }
-
-    private static func vocabulary(at url: URL) throws -> [String] {
-        guard let data = FileManager.default.contents(atPath: url.path) else {
-            throw NemotronError.unreadableVocabulary
-        }
-        let pieces = try JSONDecoder().decode([String: String].self, from: data)
-        let ordered = (0..<pieces.count).compactMap { pieces[String($0)] }
-        guard !ordered.isEmpty, ordered.count == pieces.count else {
-            throw NemotronError.unreadableVocabulary
-        }
-        return ordered
     }
 }
 
