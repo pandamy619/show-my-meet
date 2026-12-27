@@ -9,6 +9,7 @@ final class AppContainer {
     let settings = AppSettings(defaults: .standard)
     let transcripts: TranscriptionCenter
     private let store: LibraryStore
+    private let windowPrivacy: WindowPrivacy
 
     init() throws {
         let folder = URL.applicationSupportDirectory.appending(path: "ShowMyMeet", directoryHint: .isDirectory)
@@ -33,6 +34,9 @@ final class AppContainer {
                 frontmostApp: { NSWorkspace.shared.frontmostApplication?.bundleURL?.path },
                 now: { Date() }))
         recorder.onLibraryChange = { await library.reload() }
+        let windowPrivacy = WindowPrivacy(hidesWindows: settings.hidesWindows)
+        settings.onHidesWindowsChange = { windowPrivacy.hidesWindows = $0 }
+        self.windowPrivacy = windowPrivacy
         self.store = store
         self.library = library
         self.transcripts = transcripts

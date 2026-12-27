@@ -10,6 +10,7 @@ final class AppSettings {
     private enum Key {
         static let ignoredApps = "ignoredApps"
         static let otherApps = "otherAppsStartMode"
+        static let hidesWindows = "hidesWindowsFromCapture"
         static let silence = "silenceSeconds"
     }
 
@@ -26,6 +27,15 @@ final class AppSettings {
         didSet { defaults.set(silence, forKey: Key.silence) }
     }
 
+    /// Keep the app out of screen sharing and screenshots.
+    var hidesWindows: Bool {
+        didSet {
+            defaults.set(hidesWindows, forKey: Key.hidesWindows)
+            onHidesWindowsChange(hidesWindows)
+        }
+    }
+
+    @ObservationIgnored var onHidesWindowsChange: (Bool) -> Void = { _ in }
     @ObservationIgnored private let defaults: UserDefaults
 
     init(defaults: UserDefaults) {
@@ -34,6 +44,7 @@ final class AppSettings {
         ignoredApps = ignored.filter { $0.count == 2 }.map { SourceApp(bundleID: $0[0], name: $0[1]) }
         otherApps = defaults.string(forKey: Key.otherApps).flatMap(StartMode.init) ?? .ask
         let saved = defaults.integer(forKey: Key.silence)
+        hidesWindows = defaults.object(forKey: Key.hidesWindows) as? Bool ?? true
         silence = Self.silences.contains(saved) ? saved : 60
     }
 

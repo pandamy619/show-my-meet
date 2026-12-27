@@ -417,6 +417,17 @@
         }
       }
     },
+    "Hide the app from screen sharing and screenshots" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скрывать приложение при демонстрации экрана и на снимках"
+          }
+        }
+      }
+    },
     "Inbox" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -824,6 +835,17 @@
         }
       }
     },
+    "Screen sharing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Демонстрация экрана"
+          }
+        }
+      }
+    },
     "Settings…" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1014,6 +1036,17 @@
         }
       }
     },
+    "The icon in the menu bar stays visible" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Значок в меню-баре остаётся виден"
+          }
+        }
+      }
+    },
     "The meetings stay. This cannot be undone." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1087,6 +1120,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Куда попадает встреча"
+          }
+        }
+      }
+    },
+    "Windows that were hidden are shown again after the app restarts" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скрытые окна снова станут видны после перезапуска приложения"
           }
         }
       }
@@ -1175,6 +1219,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "macOS не разрешила. Проверьте «Объекты входа» в Системных настройках."
+          }
+        }
+      }
+    },
+    "macOS does not guarantee it. Check before an important call, or share one window, not the screen." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS этого не гарантирует. Проверьте перед важным звонком или показывайте одно окно, а не весь экран."
           }
         }
       }

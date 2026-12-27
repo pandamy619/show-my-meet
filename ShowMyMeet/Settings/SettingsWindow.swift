@@ -33,7 +33,7 @@ struct SettingsWindow: View {
                 VStack(alignment: .leading, spacing: 20) {
                     Text(tab.title).font(.title2.bold())
                     switch tab {
-                    case .general: GeneralSettings(library: library) { tab = .status }
+                    case .general: GeneralSettings(library: library, settings: settings) { tab = .status }
                     case .apps: AppsSettings(recorder: recorder, library: library, settings: settings)
                     case .status: StatusSettings(library: library)
                     }

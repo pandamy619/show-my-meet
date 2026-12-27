@@ -3,6 +3,7 @@ import SwiftUI
 
 struct GeneralSettings: View {
     let library: LibraryModel
+    @Bindable var settings: AppSettings
     let showStatus: () -> Void
     @State private var opensAtLogin = SMAppService.mainApp.status == .enabled
     @State private var hasFailed = false
@@ -18,6 +19,23 @@ struct GeneralSettings: View {
                         : Text("Calls are not noticed while the app is closed")
                 ) {
                     Toggle("Open at login", isOn: Binding(get: { opensAtLogin }, set: setLogin))
+                        .toggleStyle(.switch).labelsHidden()
+                }
+            }
+        }
+        SettingsSection(
+            title: "Screen sharing",
+            note:
+                "macOS does not guarantee it. Check before an important call, or share one window, not the screen."
+        ) {
+            RowGroup {
+                SettingsRow(
+                    title: "Hide the app from screen sharing and screenshots",
+                    detail: settings.hidesWindows
+                        ? Text("The icon in the menu bar stays visible")
+                        : Text("Windows that were hidden are shown again after the app restarts")
+                ) {
+                    Toggle("Hide the app from screen sharing and screenshots", isOn: $settings.hidesWindows)
                         .toggleStyle(.switch).labelsHidden()
                 }
             }
