@@ -26,15 +26,11 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Select Xcode 26
+      - name: Select the newest Xcode
         run: |
-          xcode="$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -n 1)"
-          if [ -z "$xcode" ]; then
-            echo "::error::no /Applications/Xcode_26*.app on this runner"
-            exit 1
-          fi
+          xcode="$(ls -d /Applications/Xcode_*.app | grep -viE 'beta|_rc' | sort -V | tail -n 1)"
           sudo xcode-select -s "$xcode"
-          xcodebuild -version
+          echo "::notice::$(xcodebuild -version | tr '\n' ' ')"
 
       - name: Install SwiftLint
         run: |
@@ -55,7 +51,13 @@ jobs:
         run: make lint
 
       - name: Test
-        run: make test
+        run: |
+          set -o pipefail
+          make test 2>&1 | tee test.log || {
+            # The log needs a GitHub account, annotations do not.
+            grep -E 'error:|failed on' test.log | sort -u | head -n 10 | sed 's/^/::error::/'
+            exit 1
+          }
 
       - name: Upload test results
         if: failure()
