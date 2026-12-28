@@ -9,9 +9,11 @@ struct DiarizerTests {
         seconds.flatMap { [Float](repeating: Float($0) / 10, count: 16_000) }
     }
 
-    private func run(_ seconds: [Int], pieces: [Int] = []) async throws -> Diarization {
+    private func run(
+        _ seconds: [Int], pieces: [Int] = [], model: any VoiceAnalyzing = FakeVoices()
+    ) async throws -> Diarization {
         let sound = sound(seconds)
-        var diarizer = Diarizer(model: FakeVoices())
+        var diarizer = Diarizer(model: model)
         for piece in pieces {
             try await diarizer.advance(isComplete: false) { from, count in
                 Array(sound.prefix(piece * 16_000).dropFirst(from).prefix(count))
@@ -46,6 +48,39 @@ struct DiarizerTests {
 
     @Test func bothSpeakersOfAShortMeetingAreFound() async throws {
         #expect(try await run([2, 2, 2, 1, 1, 1]).prints == [FakeVoices.voice(2), FakeVoices.voice(1)])
+    }
+
+    /// The voices of levels 1 and 2 are 0.57 alike, as one person was in two short remarks of a real call.
+    private struct AlikeVoices: VoiceAnalyzing {
+        let voices = FakeVoices()
+
+        func activity(in windows: [[Float]]) async throws -> [VoiceActivity] {
+            try await voices.activity(in: windows)
+        }
+
+        func voicePrint(of window: [Float], mask: [Float]) async throws -> VoicePrint {
+            let print = try await voices.voicePrint(of: window, mask: mask)
+            return print == FakeVoices.voice(2)
+                ? VoicePrint([0, 0.57, 0.822]) ?? print : VoicePrint([0, 1, 0]) ?? print
+        }
+    }
+
+    private func silence(_ seconds: Int) -> [Int] {
+        [Int](repeating: 0, count: seconds)
+    }
+
+    @Test func shortRemarksOfAlikeVoicesAreOnePerson() async throws {
+        let heard = try await run([1, 1, 1] + silence(12) + [2, 2, 2], model: AlikeVoices())
+        #expect(heard.prints.count == 1)
+    }
+
+    @Test func alikeVoicesHeardForLongAreTwoPeople() async throws {
+        let long = [Int](repeating: 1, count: 14) + silence(12) + [Int](repeating: 2, count: 14)
+        #expect(try await run(long, model: AlikeVoices()).prints.count == 2)
+    }
+
+    @Test func alikeVoicesHeardSideBySideAreTwoPeople() async throws {
+        #expect(try await run([1, 1, 1, 0, 2, 2, 2], model: AlikeVoices()).prints.count == 2)
     }
 
     @Test func silenceHasNoSpeakers() async throws {

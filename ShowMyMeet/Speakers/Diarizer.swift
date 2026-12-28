@@ -36,6 +36,12 @@ struct Diarizer: Sendable {
         var clearSpeech = 1.2
         /// Voices at least this alike are one person.
         var sameVoice: Float = 0.64
+        /// Seconds of speech under which a voice is not known well: prints of so little differ even for one person.
+        var littleSpeech = 10.0
+        /// Such a voice is taken for another one it is at least this much like.
+        var sameLittleVoice: Float = 0.5
+        /// Two voices heard at least this long in one window are two people: the model compared them directly.
+        var apart = 1.2
         /// Someone heard for less than this in the whole meeting is taken for the most similar other speaker.
         var shortestSpeaker = 2.0
     }
@@ -158,16 +164,13 @@ struct Diarizer: Sendable {
 
     /// Gives every voice, also the unsure ones, to the speaker it is most like. Numbers speakers by who spoke first.
     private func assign(to groups: [[Int]]) -> [Int] {
-        // Windows overlap, so frames are counted by their place on the track, each once.
-        var heard = groups.map { group in (voices: group, frames: Set(group.flatMap { frames(of: voices[$0]) })) }
+        var heard = joinLittleHeard(groups.map(speaker))
         let least = Int(tuning.shortestSpeaker / VoiceActivity.secondsPerFrame)
         let lasting = heard.filter { $0.frames.count >= least }
         heard = lasting.isEmpty ? heard.max { $0.frames.count < $1.frames.count }.map { [$0] } ?? [] : lasting
         heard.sort { ($0.frames.min() ?? 0) < ($1.frames.min() ?? 0) }
         let kept = heard.isEmpty && !voices.isEmpty ? [Array(voices.indices)] : heard.map(\.voices)
-        let centers = kept.map { group in
-            VoicePrint.average(group.map { (voices[$0].print, Float(voices[$0].clear)) })
-        }
+        let centers = kept.map { speaker($0).center }
         var speakers = [Int](repeating: 0, count: voices.count)
         for (speaker, group) in kept.enumerated() {
             for voice in group {
@@ -180,6 +183,51 @@ struct Diarizer: Sendable {
             speakers[voice] = likeness.indices.max { likeness[$0] < likeness[$1] } ?? 0
         }
         return speakers
+    }
+
+    /// The voices of one speaker and the frames of the track they are heard in.
+    private struct Heard {
+        let voices: [Int]
+        let frames: Set<Int>
+        /// Windows with enough of the speaker to tell them from someone else in the same window.
+        let windows: Set<Int>
+        let center: VoicePrint?
+    }
+
+    private func speaker(_ group: [Int]) -> Heard {
+        // Windows overlap, so frames are counted by their place on the track, each once.
+        Heard(
+            voices: group, frames: Set(group.flatMap { frames(of: voices[$0]) }),
+            windows: Set(group.filter { voices[$0].clear >= tuning.apart }.map { voices[$0].window }),
+            center: VoicePrint.average(group.map { (voices[$0].print, Float(voices[$0].clear)) }))
+    }
+
+    /// Joins speakers heard only a little with the ones they are most like, the most similar pair first.
+    private func joinLittleHeard(_ speakers: [Heard]) -> [Heard] {
+        var speakers = speakers
+        while true {
+            let pairs = speakers.indices.flatMap { one in speakers.indices.dropFirst(one + 1).map { (one, $0) } }
+            let likeness = pairs.map { littleLikeness(speakers[$0.0], speakers[$0.1]) }
+            guard let best = likeness.indices.max(by: { likeness[$0] < likeness[$1] }),
+                likeness[best] >= tuning.sameLittleVoice
+            else {
+                return speakers
+            }
+            let (one, two) = pairs[best]
+            speakers[one] = speaker(speakers[one].voices + speakers[two].voices)
+            speakers.remove(at: two)
+        }
+    }
+
+    /// How alike two speakers are, -1 when both are known well or were heard side by side.
+    private func littleLikeness(_ one: Heard, _ two: Heard) -> Float {
+        let little = Int(tuning.littleSpeech / VoiceActivity.secondsPerFrame)
+        guard min(one.frames.count, two.frames.count) < little, one.windows.isDisjoint(with: two.windows),
+            let first = one.center, let second = two.center
+        else {
+            return -1
+        }
+        return first.similarity(to: second)
     }
 
     /// The first frame of a window on the track.
