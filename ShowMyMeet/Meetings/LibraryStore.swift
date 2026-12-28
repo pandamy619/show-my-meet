@@ -225,9 +225,12 @@ actor LibraryStore {
         }
     }
 
-    func setTranscribed(_ id: UUID) throws {
+    /// - Parameter model: the speech model that made the transcript.
+    func setTranscribed(_ id: UUID, by model: String) throws {
         try write { context in
-            try meeting(id, in: context).isTranscribed = true
+            let record = try meeting(id, in: context)
+            record.isTranscribed = true
+            record.speechModel = model
         }
     }
 

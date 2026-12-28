@@ -50,24 +50,33 @@ extension LibraryStore {
             for phrase in record.phrases where phrase.track == Track.app.rawValue {
                 context.delete(phrase)
             }
-            // A voice may have been deleted since it was recognized.
-            let voices = try context.fetch(FetchDescriptor<VoiceRecord>())
-            var speakers: [UUID: SpeakerRecord] = [:]
-            for speaker in labels.speakers {
-                let voice = voices.first { $0.id == speaker.voiceID }
-                let added = SpeakerRecord(speaker, voice: voice, meeting: record)
-                context.insert(added)
-                speakers[speaker.id] = added
-            }
-            for line in labels.lines {
-                var speaker: SpeakerRecord?
-                if case .speaker(let id) = line.author {
-                    speaker = speakers[id]
-                }
-                context.insert(PhraseRecord(line, meeting: record, speaker: speaker))
-            }
+            try insert(labels, in: record, context)
             record.hasSpeakers = true
         }
+    }
+
+    /// - Returns: the new speakers by their id.
+    @discardableResult
+    func insert(
+        _ labels: SpeakerLabels, in meeting: MeetingRecord, _ context: ModelContext
+    ) throws -> [UUID: SpeakerRecord] {
+        // A voice may have been deleted since it was recognized.
+        let voices = try context.fetch(FetchDescriptor<VoiceRecord>())
+        var speakers: [UUID: SpeakerRecord] = [:]
+        for speaker in labels.speakers {
+            let voice = voices.first { $0.id == speaker.voiceID }
+            let added = SpeakerRecord(speaker, voice: voice, meeting: meeting)
+            context.insert(added)
+            speakers[speaker.id] = added
+        }
+        for line in labels.lines {
+            var speaker: SpeakerRecord?
+            if case .speaker(let id) = line.author {
+                speaker = speakers[id]
+            }
+            context.insert(PhraseRecord(line, meeting: meeting, speaker: speaker))
+        }
+        return speakers
     }
 
     /// Names a speaker. The project learns the voice only when asked to, and never without a name.
@@ -207,7 +216,7 @@ extension LibraryStore {
     }
 
     /// Takes a speaker's print out of its voice. A voice made of nothing else is deleted.
-    private func unlearn(_ speaker: SpeakerRecord, in context: ModelContext, keepsVoice: Bool = false) {
+    func unlearn(_ speaker: SpeakerRecord, in context: ModelContext, keepsVoice: Bool = false) {
         guard let voice = speaker.voice else {
             return
         }
@@ -278,7 +287,7 @@ extension VoiceRecord {
 }
 
 extension SpeakerRecord {
-    fileprivate var value: Speaker {
+    var value: Speaker {
         Speaker(
             id: id, number: number, name: name, isRecognized: isRecognized, voiceID: voice?.id,
             print: voicePrint.flatMap(VoicePrint.init(data:)), seconds: seconds)

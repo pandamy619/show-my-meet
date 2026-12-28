@@ -229,9 +229,8 @@ final class SpeakerCenter: TranscriptObserver {
         failed.remove(meeting)
         do {
             let voices = followed ?? TrackVoices(url: files.file(.app, of: meeting), model: model)
-            let heard = try await voices.listen(isComplete: true) ?? .empty
             let lines = try await store.phrases(of: meeting).filter { $0.track == .app }
-            let labels = SpeakerLabels(lines, heard: heard, known: try await known(to: meeting))
+            let labels = try await labels(for: lines, of: meeting, voices)
             try await store.setSpeakers(labels, of: meeting)
             await load(meeting)
             await transcripts.load(meeting, again: true)
@@ -244,6 +243,28 @@ final class SpeakerCenter: TranscriptObserver {
             AppLogger.capture.error("Cannot tell speakers apart: \(String(describing: error), privacy: .private)")
         }
         running.remove(meeting)
+    }
+
+    func labels(for lines: [TranscriptLine], of meeting: UUID) async throws -> SpeakerLabels? {
+        guard let model else {
+            return nil
+        }
+        return try await labels(
+            for: lines, of: meeting, TrackVoices(url: files.file(.app, of: meeting), model: model))
+    }
+
+    private func labels(
+        for lines: [TranscriptLine], of meeting: UUID, _ voices: TrackVoices
+    ) async throws -> SpeakerLabels {
+        let heard = try await voices.listen(isComplete: true) ?? .empty
+        return SpeakerLabels(lines, heard: heard, known: try await known(to: meeting))
+    }
+
+    func transcriptRenewed(_ meeting: UUID) async {
+        if speakers[meeting] != nil {
+            await load(meeting)
+        }
+        await loadVoices()
     }
 
     private func known(to meeting: UUID) async throws -> [KnownVoice] {

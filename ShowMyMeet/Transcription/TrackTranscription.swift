@@ -81,6 +81,17 @@ struct TrackTranscription: Sendable {
         await report(try await session?.finish() ?? [], in: &phrases, isOver: true, to: output)
     }
 
+    /// All phrases of a complete file.
+    func phrases() async throws -> [TranscriptPhrase] {
+        var found: [TranscriptPhrase] = []
+        try await run { output in
+            if case .phrases(let phrases) = output {
+                found += phrases
+            }
+        }
+        return found
+    }
+
     private func report(
         _ words: [RecognizedWord], in phrases: inout PhraseBuilder, heard: TimeInterval? = nil,
         isOver: Bool = false, to output: (Output) async -> Void

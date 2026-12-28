@@ -3,11 +3,14 @@ import Foundation
 
 /// Makes transcribers. Each transcribes one stretch of one track.
 protocol SpeechRecognizing: Sendable {
+    /// Names the model in the library. Meetings another one transcribed are transcribed again.
+    var name: String { get }
     func transcriber() async throws -> any Transcriber
 }
 
 /// The speech model the app carries. Loaded when the first meeting needs it and then shared by all tracks.
 actor SpeechModel: SpeechRecognizing {
+    let name = "gigaam-v4"
     private let folder: URL
     private var loading: Task<GigaamModel, any Error>?
 

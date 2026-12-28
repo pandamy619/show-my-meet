@@ -20,6 +20,9 @@ struct TranscriptView: View {
                 if speakers.running.contains(meeting.id) {
                     ProgressView().controlSize(.small)
                     Text("Telling the speakers apart").foregroundStyle(Color(.Theme.textSecondary))
+                } else if transcripts.renewing.contains(meeting.id) {
+                    ProgressView().controlSize(.small)
+                    Text("A better speech model transcribes this again").foregroundStyle(Color(.Theme.textSecondary))
                 }
             }
             .padding(.bottom, 8)

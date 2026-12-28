@@ -66,6 +66,8 @@ enum LibrarySchemaV1: VersionedSchema {
         var wasInterrupted: Bool
         /// The transcript is complete. Added after the first build.
         var isTranscribed: Bool = false
+        /// The speech model that made the transcript, empty for one from before this was noted.
+        var speechModel: String = ""
         /// The speakers were told apart. Added after the first build.
         var hasSpeakers: Bool = false
         @Relationship(deleteRule: .cascade, inverse: \PhraseRecord.meeting) var phrases: [PhraseRecord] = []

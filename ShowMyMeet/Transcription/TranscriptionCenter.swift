@@ -33,6 +33,10 @@ protocol TranscriptObserver: AnyObject {
     func recordingStarted(_ meeting: UUID)
     /// - Parameter isComplete: false when the transcript has gaps and is made again at the next launch.
     func transcriptEnded(_ meeting: UUID, isComplete: Bool) async
+    /// Tells the speakers in lines of the app's track apart, nil when the app was built without the voice models.
+    func labels(for lines: [TranscriptLine], of meeting: UUID) async throws -> SpeakerLabels?
+    /// The transcript was replaced by a newer one.
+    func transcriptRenewed(_ meeting: UUID) async
     /// The meeting was deleted.
     func forget(_ meeting: UUID)
 }
@@ -47,6 +51,8 @@ final class TranscriptionCenter {
     /// Meetings being transcribed now.
     private(set) var running: Set<UUID> = []
     private(set) var failed: Set<UUID> = []
+    /// Meetings a newer model transcribes again. The old transcript stays until the new one is complete.
+    private(set) var renewing: Set<UUID> = []
 
     /// The app was built without the speech model.
     var hasModel: Bool { recognizer != nil }
@@ -121,6 +127,23 @@ final class TranscriptionCenter {
         }
     }
 
+    /// Transcribes meetings again that an earlier model transcribed, one after another, while their sound is there.
+    func renewOld() async {
+        guard let recognizer else {
+            return
+        }
+        do {
+            for meeting in try await store.meetingsTranscribed(without: recognizer.name)
+            where recordings[meeting] == nil && files.hasAudio(of: meeting) {
+                renewing.insert(meeting)
+                await renew(meeting, with: recognizer)
+                renewing.remove(meeting)
+            }
+        } catch {
+            AppLogger.library.error("Cannot renew transcripts: \(String(describing: error), privacy: .private)")
+        }
+    }
+
     /// Reads the saved lines of a meeting that is being opened, or that were changed.
     func load(_ meeting: UUID, again: Bool = false) async {
         guard again || lines[meeting] == nil, recordings[meeting] == nil else {
@@ -176,6 +199,32 @@ final class TranscriptionCenter {
         recordings[meeting] = Recording(task: task, end: end)
     }
 
+    /// The library is changed only once everything is there, so a failure or a quit leaves the old transcript.
+    private func renew(_ meeting: UUID, with recognizer: any SpeechRecognizing) async {
+        do {
+            var lines: [Track: [TranscriptLine]] = [:]
+            for track in Track.allCases {
+                let work = TrackTranscription(
+                    url: files.file(track, of: meeting), recognizer: recognizer, isEnded: { true }, wait: wait)
+                lines[track] = try await work.phrases().map { TranscriptLine(track: track, phrase: $0) }
+            }
+            let others = lines[.app] ?? []
+            let labels = try await observer?.labels(for: others, of: meeting)
+            let renewed = RenewedTranscript(
+                own: lines[.microphone] ?? [], others: labels ?? SpeakerLabels(others, heard: .empty, known: []),
+                hasSpeakers: labels != nil)
+            try await store.renewTranscript(of: meeting, with: renewed, model: recognizer.name)
+            if self.lines[meeting] != nil {
+                await load(meeting, again: true)
+            }
+            await observer?.transcriptRenewed(meeting)
+        } catch LibraryError.meetingNotFound {
+            // Deleted meanwhile.
+        } catch {
+            AppLogger.capture.error("Cannot renew a transcript: \(String(describing: error), privacy: .private)")
+        }
+    }
+
     private func receive(_ output: TrackTranscription.Output, track: Track, meeting: UUID) async {
         // Results of a meeting that was deleted meanwhile.
         guard recordings[meeting] != nil else {
@@ -211,7 +260,7 @@ final class TranscriptionCenter {
             return
         }
         do {
-            try await store.setTranscribed(meeting)
+            try await store.setTranscribed(meeting, by: recognizer?.name ?? "")
         } catch {
             AppLogger.library.error("Cannot finish a transcript: \(String(describing: error), privacy: .private)")
         }

@@ -1,0 +1,65 @@
+import Foundation
+import SwiftData
+
+/// A transcript made again by another speech model.
+struct RenewedTranscript: Sendable {
+    /// Of the microphone's track.
+    let own: [TranscriptLine]
+    /// Of the app's track.
+    let others: SpeakerLabels
+    let hasSpeakers: Bool
+}
+
+extension LibraryStore {
+    /// Complete transcripts another model made, newest first.
+    func meetingsTranscribed(without model: String) throws -> [UUID] {
+        let completed = MeetingStatus.completed.rawValue
+        return try modelContext.fetch(
+            FetchDescriptor<MeetingRecord>(
+                predicate: #Predicate {
+                    $0.isTranscribed && $0.speechModel != model && $0.status == completed
+                },
+                sortBy: [SortDescriptor(\.startedAt, order: .reverse)])
+        ).map(\.id)
+    }
+
+    /// Replaces a transcript at once and keeps the names and lines the owner corrected.
+    func renewTranscript(of meetingID: UUID, with renewed: RenewedTranscript, model: String) throws {
+        try write { context in
+            let record = try meeting(meetingID, in: context)
+            record.speechModel = model
+            // Better the old text than none.
+            guard record.phrases.isEmpty || !renewed.own.isEmpty || !renewed.others.lines.isEmpty else {
+                return
+            }
+            var labels = renewed.others
+            var corrections = OwnerCorrections(
+                lines: record.phrases.compactMap(\.value), speakers: record.speakers.map(\.value))
+            corrections.apply(to: &labels)
+
+            var learned: Set<UUID> = []
+            for speaker in record.speakers {
+                // Its print makes way for the new one in the project's voice. Without a successor the voice stays.
+                let successor = labels.speakers.first { corrections.successors[$0.id] == speaker.id }
+                if speaker.voice != nil, !speaker.isRecognized, let successor, successor.print != nil {
+                    learned.insert(successor.id)
+                    unlearn(speaker, in: context, keepsVoice: true)
+                }
+                context.delete(speaker)
+            }
+            for phrase in record.phrases {
+                context.delete(phrase)
+            }
+            let speakers = try insert(labels, in: record, context)
+            for line in renewed.own {
+                context.insert(PhraseRecord(line, meeting: record))
+            }
+            for id in learned {
+                if let speaker = speakers[id], let project = record.project {
+                    learn(speaker, for: project, in: context)
+                }
+            }
+            record.hasSpeakers = renewed.hasSpeakers
+        }
+    }
+}

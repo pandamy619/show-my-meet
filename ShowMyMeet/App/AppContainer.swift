@@ -64,10 +64,11 @@ final class AppContainer {
         await old
     }
 
-    /// What the last run could not finish: transcripts first, speakers need them.
+    /// What the last run could not finish: transcripts first, speakers need them. Then what a newer model does better.
     private func finishOld() async {
         await speakers.loadVoices()
         await transcripts.finishOld()
         await speakers.finishOld()
+        await transcripts.renewOld()
     }
 }

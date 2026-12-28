@@ -11,6 +11,7 @@
 - Start mode per app, apps whose calls are not noticed, and how long a silence ends a meeting.
 - Audio sizes by project, and deleting the audio of a project without its meetings.
 - Live transcript on the Mac with GigaAM v4, carried inside the app. Meetings the app could not finish are transcribed at the next launch.
+- Meetings an earlier speech model transcribed are transcribed again at launch while their sound is there. Names the owner gave stay.
 
 ### Fixed
 

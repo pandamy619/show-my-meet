@@ -19,6 +19,11 @@ struct RecordingFiles: Sendable {
         folder(of: meeting).appending(path: "\(track.rawValue).caf", directoryHint: .notDirectory)
     }
 
+    /// Whether the sound of a meeting is all there.
+    func hasAudio(of meeting: UUID) -> Bool {
+        Track.allCases.allSatisfy { FileManager.default.fileExists(atPath: file($0, of: meeting).path) }
+    }
+
     func prepare(_ meeting: UUID) throws {
         try FileManager.default.createDirectory(at: folder(of: meeting), withIntermediateDirectories: true)
     }

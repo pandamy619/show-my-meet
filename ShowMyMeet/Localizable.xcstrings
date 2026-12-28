@@ -109,6 +109,17 @@
         }
       }
     },
+    "A better speech model transcribes this again" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Новая модель речи расшифровывает заново"
+          }
+        }
+      }
+    },
     "A name applies to all lines of a speaker. To give one line to someone else, click the name beside it." : {
       "extractionState" : "manual",
       "localizations" : {

@@ -7,10 +7,12 @@ import Synchronization
 /// Without full stops the words are "1", "2".
 final class FakeRecognizer: SpeechRecognizing {
     let sessions = Mutex(0)
+    let name: String
     private let fails: Bool
     private let mark: String
 
-    init(fails: Bool = false, mark: String = ".") {
+    init(fails: Bool = false, mark: String = ".", name: String = "fake") {
+        self.name = name
         self.fails = fails
         self.mark = mark
     }
