@@ -30,6 +30,10 @@ struct RecordingCoordinatorTests {
             if fails { throw FakeFailure() }
         }
         func follow(_ processes: [UInt32]) { log.append("follow \(processes)") }
+        func setVolume(_ volume: Float) throws {
+            log.append("volume \(volume)")
+            if volume == 0.13 { throw FakeFailure() }
+        }
         func levels() -> MeetingLevels { MeetingLevels(microphone: [0.1], app: [0.2]) }
         func stop() { log.append("stop") }
     }
@@ -82,6 +86,29 @@ struct RecordingCoordinatorTests {
 
     private func hasAudio(_ id: UUID) -> Bool {
         FileManager.default.fileExists(atPath: files.folder(of: id).path)
+    }
+
+    @Test func eachCallHasItsOwnVolumeUntilItEnds() async throws {
+        await pass(2, with: telegram, link)
+        let ids = coordinator.recordings.map(\.id)
+        try #require(ids.count == 2)
+        await coordinator.setVolume(0.4, of: ids[1])
+        #expect(ids.map(coordinator.volume) == [1, 0.4])
+        #expect(await world.captures[1].log.contains("volume 0.4"))
+        #expect(await world.captures[0].log.allSatisfy { !$0.hasPrefix("volume") })
+        await coordinator.setVolume(3, of: ids[1])
+        #expect(coordinator.volume(of: ids[1]) == 1)
+        // A volume that could not be set is not shown as if it were.
+        await coordinator.setVolume(0.13, of: ids[1])
+        #expect(coordinator.volume(of: ids[1]) == 1)
+        #expect(coordinator.volumeFailures == [ids[1]])
+        #expect(await world.captures[1].log.last == "volume 1.0")
+        await coordinator.setVolume(0, of: ids[1])
+        #expect(coordinator.volumeFailures.isEmpty)
+        await coordinator.stop(ids[1])
+        #expect(coordinator.volumes.isEmpty)
+        await coordinator.setVolume(0.5, of: ids[1])
+        #expect(coordinator.volumes.isEmpty, "a meeting that is over has no volume")
     }
 
     @Test func aRuleRecordsWithoutAsking() async throws {

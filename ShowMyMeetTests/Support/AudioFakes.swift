@@ -51,6 +51,15 @@ final class FakeSource: AppAudioSource {
     }
 }
 
+/// Remembers the volumes it was given.
+actor FakeVolume: AppVolumeControlling {
+    private(set) var log: [String] = []
+
+    func set(_ volume: Float) { log.append("\(volume)") }
+    func follow(_ processes: [UInt32]) { log.append("follow \(processes)") }
+    func stop() { log.append("stop") }
+}
+
 /// Keeps what a track wrote.
 final class MemorySink: SampleSink, Sendable {
     private let state = Mutex((samples: [Float](), closed: false, writesLeft: Int.max))

@@ -203,7 +203,9 @@ actor LibraryStore {
     /// In the order they were said.
     func phrases(of meeting: UUID) throws -> [TranscriptLine] {
         let descriptor = FetchDescriptor<PhraseRecord>(
-            predicate: #Predicate { $0.meeting?.id == meeting }, sortBy: [SortDescriptor(\.start)])
+            predicate: #Predicate { $0.meeting?.id == meeting },
+            // Two people may begin at once: their order must not change from one look to the next.
+            sortBy: [SortDescriptor(\.start), SortDescriptor(\.track)])
         return try modelContext.fetch(descriptor).compactMap(\.value)
     }
 

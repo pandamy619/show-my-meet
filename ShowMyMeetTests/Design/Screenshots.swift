@@ -18,6 +18,7 @@ struct Screenshots {
         let seconds: Int
         func start() async throws {}
         func follow(_ processes: [UInt32]) async {}
+        func setVolume(_ volume: Float) async {}
         func stop() async {}
         func levels() async -> MeetingLevels {
             let turns = (0..<seconds).map { ($0 / 40) % 4 == 1 }
@@ -199,6 +200,9 @@ struct Screenshots {
     private func savePanels(_ on: Screens, project: Project) async throws {
         let (recorder, library, speakers, player) = (on.recorder, on.library, on.speakers, on.player)
         let settings = on.settings
+        if let last = recorder.recordings.last {
+            await recorder.setVolume(0.35, of: last.id)
+        }
         try await save(MenuBarPanel(recorder: recorder, library: library), "menu", width: 350)
         try await save(
             ProjectSettings(project: project, library: library, speakers: speakers, player: player),

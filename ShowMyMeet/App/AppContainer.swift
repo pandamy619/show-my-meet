@@ -34,8 +34,8 @@ final class AppContainer {
                 transcripts: transcripts,
                 makeCapture: { meeting, app in
                     MeetingCapture(
-                        meeting: meeting, app: ProcessTap(processes: app.processes), microphone: microphone,
-                        files: files)
+                        meeting: meeting, app: ProcessTap(processes: app.processes),
+                        volume: AppVolume(processes: app.processes), microphone: microphone, files: files)
                 },
                 frontmostApp: { NSWorkspace.shared.frontmostApplication?.bundleURL?.path },
                 now: { Date() }))

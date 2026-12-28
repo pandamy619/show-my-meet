@@ -62,6 +62,9 @@ struct MeetingPage: View {
                     StripLegend(app: meeting.app.name)
                 }
             }
+            if let recording {
+                VolumeSlider(recording: recording, recorder: recorder).frame(maxWidth: 420)
+            }
             if recording != nil, recorder.recordings.count > 1 {
                 SpeakingPicker(recorder: recorder).frame(maxWidth: 420)
             }

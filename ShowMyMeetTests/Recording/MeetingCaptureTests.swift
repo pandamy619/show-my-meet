@@ -31,10 +31,12 @@ struct MeetingCaptureTests {
         root: FileManager.default.temporaryDirectory.appending(path: "capture-\(UUID().uuidString)"))
 
     private func capture(
-        _ meeting: UUID, _ app: FakeSource, _ router: MicrophoneRouter, _ sinks: Sinks, clock: Mutex<Double>.Box
+        _ meeting: UUID, _ app: FakeSource, _ router: MicrophoneRouter, _ sinks: Sinks, clock: Mutex<Double>.Box,
+        volume: FakeVolume = FakeVolume()
     ) -> MeetingCapture {
         MeetingCapture(
-            meeting: meeting, app: app, microphone: router, files: files, makeSink: { sinks.make($0) },
+            meeting: meeting, app: app, volume: volume, microphone: router, files: files,
+            makeSink: { sinks.make($0) },
             now: { clock.value })
     }
 
@@ -63,6 +65,19 @@ struct MeetingCaptureTests {
         #expect([theirs.level(2), theirs.level(4.5), mine.level(2), mine.level(4.5)] == [0.1, 0, 0, 0.9])
         #expect(app.stops == 1)
         #expect(microphone.stops == 1)
+    }
+
+    @Test func theVolumeFollowsTheAppAndGoesBackAtTheEnd() async throws {
+        defer { try? FileManager.default.removeItem(at: files.root) }
+        let (volume, sinks) = (FakeVolume(), Sinks())
+        let capture = capture(
+            UUID(), FakeSource(), MicrophoneRouter(source: FakeSource()), sinks, clock: Mutex<Double>.Box(100),
+            volume: volume)
+        try await capture.start()
+        try await capture.setVolume(0.5)
+        await capture.follow([4, 5])
+        await capture.stop()
+        #expect(await volume.log == ["0.5", "follow [4, 5]", "stop"])
     }
 
     @Test func withoutTheMicrophoneTheCallIsStillRecorded() async throws {

@@ -18,9 +18,10 @@ struct CoreAudioError: Error, CustomStringConvertible {
 enum CoreAudioObject {
     static let system = AudioObjectID(kAudioObjectSystemObject)
 
-    static func address(_ selector: AudioObjectPropertySelector) -> AudioObjectPropertyAddress {
-        AudioObjectPropertyAddress(
-            mSelector: selector, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
+    static func address(
+        _ selector: AudioObjectPropertySelector, scope: AudioObjectPropertyScope = kAudioObjectPropertyScopeGlobal
+    ) -> AudioObjectPropertyAddress {
+        AudioObjectPropertyAddress(mSelector: selector, mScope: scope, mElement: kAudioObjectPropertyElementMain)
     }
 
     static func value<Value: BitwiseCopyable>(
@@ -48,8 +49,21 @@ enum CoreAudioObject {
         return value.takeRetainedValue() as String
     }
 
-    static func objects(_ selector: AudioObjectPropertySelector, of object: AudioObjectID) -> [AudioObjectID] {
-        var address = address(selector)
+    /// Points a running tap at other processes. Fails when the tap has to be made anew.
+    static func update(_ tap: AudioObjectID, with description: CATapDescription) -> Bool {
+        var address = address(kAudioTapPropertyDescription)
+        var description = description
+        let status = withUnsafeMutablePointer(to: &description) {
+            AudioObjectSetPropertyData(tap, &address, 0, nil, UInt32(MemoryLayout<CATapDescription>.size), $0)
+        }
+        return status == noErr
+    }
+
+    static func objects(
+        _ selector: AudioObjectPropertySelector, of object: AudioObjectID,
+        scope: AudioObjectPropertyScope = kAudioObjectPropertyScopeGlobal
+    ) -> [AudioObjectID] {
+        var address = address(selector, scope: scope)
         var size: UInt32 = 0
         guard AudioObjectGetPropertyDataSize(object, &address, 0, nil, &size) == noErr, size > 0 else {
             return []

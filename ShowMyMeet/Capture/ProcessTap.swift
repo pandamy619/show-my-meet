@@ -62,13 +62,7 @@ actor ProcessTap: AppAudioSource {
 
     private func update(_ running: Running) -> Bool {
         running.description.__processes = processes.map { NSNumber(value: $0) }
-        var address = CoreAudioObject.address(kAudioTapPropertyDescription)
-        var description = running.description
-        let status = withUnsafeMutablePointer(to: &description) {
-            AudioObjectSetPropertyData(
-                running.tap, &address, 0, nil, UInt32(MemoryLayout<CATapDescription>.size), $0)
-        }
-        return status == noErr
+        return CoreAudioObject.update(running.tap, with: running.description)
     }
 
     private static func format(of tap: AudioObjectID) -> AudioStreamBasicDescription? {

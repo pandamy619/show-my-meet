@@ -5,6 +5,8 @@ import Synchronization
 protocol MeetingCapturing: Sendable {
     func start() async throws
     func follow(_ processes: [UInt32]) async
+    /// How loud the owner hears the call, from 0 to 1. The recording is not affected.
+    func setVolume(_ volume: Float) async throws
     /// The loudness so far.
     func levels() async -> MeetingLevels
     func stop() async
@@ -19,6 +21,7 @@ actor MeetingCapture: MeetingCapturing {
 
     private let meeting: UUID
     private let app: any AppAudioSource
+    private let volume: any AppVolumeControlling
     private let microphone: MicrophoneRouter
     private let files: RecordingFiles
     private let makeSink: MakeSink
@@ -26,12 +29,14 @@ actor MeetingCapture: MeetingCapturing {
     private var tracks: [TrackRecording] = []
 
     init(
-        meeting: UUID, app: any AppAudioSource, microphone: MicrophoneRouter, files: RecordingFiles,
+        meeting: UUID, app: any AppAudioSource, volume: any AppVolumeControlling, microphone: MicrophoneRouter,
+        files: RecordingFiles,
         makeSink: @escaping MakeSink = { try TrackFileWriter(at: $0) },
         now: @escaping @Sendable () -> TimeInterval = { HostClock.now() }
     ) {
         self.meeting = meeting
         self.app = app
+        self.volume = volume
         self.microphone = microphone
         self.files = files
         self.makeSink = makeSink
@@ -65,6 +70,11 @@ actor MeetingCapture: MeetingCapturing {
 
     func follow(_ processes: [UInt32]) async {
         await app.follow(processes)
+        await volume.follow(processes)
+    }
+
+    func setVolume(_ volume: Float) async throws {
+        try await self.volume.set(volume)
     }
 
     func levels() -> MeetingLevels {
@@ -75,6 +85,7 @@ actor MeetingCapture: MeetingCapturing {
     }
 
     func stop() async {
+        await volume.stop()
         await app.stop()
         await microphone.remove(meeting)
         await finishTracks()

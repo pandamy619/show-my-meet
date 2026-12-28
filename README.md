@@ -20,6 +20,7 @@ In early development, with nothing to download yet. What the code does today:
 - Notices a call in any app: the app uses the microphone and plays sound at the same time.
 - Records the app and your microphone to two separate files on the Mac.
 - Sorts meetings into projects by app, asks about apps it does not know, and can record two calls at once.
+- Has a volume slider for every running call. It changes only what you hear, not the recording.
 - Turns speech into text while people speak, on the Mac itself, in Russian and English.
 - Tells the speakers on the other side apart. Give one a name, and the project recognizes the voice in its next meetings.
 

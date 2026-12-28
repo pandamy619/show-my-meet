@@ -43,6 +43,10 @@ final class RecordingCoordinator {
     private(set) var speakingIn: UUID?
     /// The loudness of the running recordings, once a second.
     private(set) var levels: [UUID: MeetingLevels] = [:]
+    /// Calls the owner turned down, from 0 to 1. The others are at 1. Lasts as long as the recording.
+    private(set) var volumes: [UUID: Float] = [:]
+    /// Calls whose volume could not be changed.
+    private(set) var volumeFailures: Set<UUID> = []
     /// The time of the last look at the apps, for running clocks.
     private(set) var now: Date
     /// The last recording could not start. Cleared by the next one that does.
@@ -250,6 +254,8 @@ final class RecordingCoordinator {
         }
         recordings.removeAll { $0.id == recording.id }
         levels[recording.id] = nil
+        volumes[recording.id] = nil
+        volumeFailures.remove(recording.id)
         let endedAt = services.now()
         await captures.removeValue(forKey: recording.id)?.stop()
         services.transcripts.recordingEnded(recording.id)
@@ -300,6 +306,32 @@ final class RecordingCoordinator {
         lastFrontmost = frontmost
         if recordings.count > 1, let frontmost, let recording = recording(of: frontmost) {
             await speak(in: recording.id)
+        }
+    }
+}
+
+// MARK: Volume
+
+extension RecordingCoordinator {
+    func volume(of meetingID: UUID) -> Float {
+        volumes[meetingID] ?? 1
+    }
+
+    /// Changes how loud the owner hears a call. The recording is not affected.
+    func setVolume(_ volume: Float, of meetingID: UUID) async {
+        guard recordings.contains(where: { $0.id == meetingID }), let capture = captures[meetingID] else {
+            return
+        }
+        volumes[meetingID] = min(max(volume, 0), 1)
+        do {
+            // A dragged slider sends many values, and the last one counts.
+            try await capture.setVolume(self.volume(of: meetingID))
+            volumeFailures.remove(meetingID)
+        } catch {
+            AppLogger.capture.error("Cannot change a volume: \(String(describing: error), privacy: .public)")
+            volumes[meetingID] = nil
+            volumeFailures.insert(meetingID)
+            try? await capture.setVolume(1)
         }
     }
 }

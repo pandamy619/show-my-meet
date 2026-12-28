@@ -45,6 +45,7 @@ struct MenuBarPanel: View {
             if !recorder.recordings.isEmpty {
                 ForEach(recorder.recordings) { recording in
                     RecordingRow(recording: recording, recorder: recorder, library: library)
+                    VolumeSlider(recording: recording, recorder: recorder)
                 }
                 if recorder.recordings.count > 1 {
                     SpeakingPicker(recorder: recorder)
@@ -204,6 +205,51 @@ private struct RecordingRow: View {
             .buttonStyle(.regular)
             .accessibilityLabel(Text("Stop: \(title)"))
         }
+    }
+}
+
+/// How loud the owner hears a call that is being recorded.
+struct VolumeSlider: View {
+    let recording: ActiveRecording
+    let recorder: RecordingCoordinator
+    /// To come back to after a mute.
+    @State private var before: Float = 1
+
+    var body: some View {
+        let volume = recorder.volume(of: recording.id)
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 10) {
+                Button {
+                    if volume > 0 {
+                        before = volume
+                    }
+                    set(volume > 0 ? 0 : before)
+                } label: {
+                    Image(systemName: volume > 0 ? "speaker.wave.2.fill" : "speaker.slash.fill")
+                        .frame(width: 22, height: 22).contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(
+                    volume > 0 ? Text("Mute \(recording.app.source.name)") : Text("Unmute \(recording.app.source.name)")
+                )
+                Slider(value: Binding(get: { volume }, set: set), in: 0...1) {
+                    Text("Volume of \(recording.app.source.name)")
+                }
+                .labelsHidden().controlSize(.small)
+                Text(verbatim: volume.formatted(.percent.precision(.fractionLength(0))))
+                    .monospacedDigit().frame(width: 44, alignment: .trailing)
+            }
+            .foregroundStyle(Color(.Theme.textSecondary))
+            .help(Text("Only what you hear. The recording keeps its full volume."))
+            if recorder.volumeFailures.contains(recording.id) {
+                Label("The volume of this call cannot be changed", systemImage: "exclamationmark.triangle")
+                    .font(.callout).foregroundStyle(Color(.Theme.alert))
+            }
+        }
+    }
+
+    private func set(_ volume: Float) {
+        Task { await recorder.setVolume(volume, of: recording.id) }
     }
 }
 

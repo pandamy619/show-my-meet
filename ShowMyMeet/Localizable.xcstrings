@@ -725,6 +725,17 @@
         }
       }
     },
+    "Mute %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выключить звук %@"
+          }
+        }
+      }
+    },
     "Name" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -864,6 +875,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Удаляется только звук. Встречи останутся."
+          }
+        }
+      }
+    },
+    "Only what you hear. The recording keeps its full volume." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Меняется только то, что слышите вы. Запись идёт в полную громкость."
           }
         }
       }
@@ -1410,6 +1432,17 @@
         }
       }
     },
+    "The volume of this call cannot be changed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Громкость этого звонка изменить не удалось"
+          }
+        }
+      }
+    },
     "Their name" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1482,6 +1515,17 @@
         }
       }
     },
+    "Unmute %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Включить звук %@"
+          }
+        }
+      }
+    },
     "Violet" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1489,6 +1533,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Фиолетовый"
+          }
+        }
+      }
+    },
+    "Volume of %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Громкость %@"
           }
         }
       }
