@@ -19,8 +19,8 @@ struct TrackTranscription: Sendable {
     /// Blocks before the sound that woke it, so the first word is whole.
     private static let preRoll = 3
     private static let mostAtOnce = 10
-    /// Words come this much later than they are said: what the model looks ahead and the pause that ends a word.
-    private static let delay: TimeInterval = 1.4
+    /// Words come this much later than they are said: a step of the model and the pause that ends a word.
+    private static let delay: TimeInterval = 1.6
 
     let url: URL
     let recognizer: any SpeechRecognizing

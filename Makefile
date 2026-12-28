@@ -1,10 +1,19 @@
 SOURCES := ShowMyMeet ShowMyMeetTests
 
-.PHONY: model lint format test security security-selftest build-release
+.PHONY: model speech-model lint format test security security-selftest build-release
 
-# The speech and voice models the app carries, about 620 MB. The app builds without them but does not transcribe.
+# The voice models the app carries, and a check of the speech model. The app builds without them but does not transcribe.
 model:
 	python3 -I scripts/fetch_model.py
+
+# The speech model, about 240 MB. There is no ready Core ML version, so it is converted here: downloads about 1.3 GB of
+# weights and tools into build/convert and needs Python 3.12.
+speech-model:
+	python3.12 -m venv build/convert/venv
+	build/convert/venv/bin/pip install --quiet --disable-pip-version-check -r scripts/convert_requirements.txt
+	build/convert/venv/bin/pip install --quiet --disable-pip-version-check --no-deps \
+		git+https://github.com/salute-developers/GigaAM.git@323ca6982c2238f9a7dd728e769dce09e1bcb908
+	build/convert/venv/bin/python scripts/convert_speech_model.py
 
 lint:
 	swiftlint lint --strict --quiet

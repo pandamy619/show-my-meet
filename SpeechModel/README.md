@@ -1,13 +1,13 @@
 # Speech and voice models
 
-The app carries this folder and reads its models from it. The files, about 620 MB, are not in the repository. Get them with:
+The app carries this folder and reads its models from it. The files, about 255 MB, are not in the repository. Get them with:
 
 ```bash
-make model
+make speech-model model
 ```
 
-It downloads the pinned versions of [nemotron-labs-unified-asr-0.6b-coreml](https://huggingface.co/FluidInference/nemotron-labs-unified-asr-0.6b-coreml) and [speaker-diarization-coreml](https://huggingface.co/FluidInference/speaker-diarization-coreml) and checks every file against [scripts/speech_model.json](../scripts/speech_model.json). Without them the app builds and records, but does not transcribe or tell speakers apart.
+`make speech-model` makes `speech/`. It downloads the weights of [GigaAM v4](https://github.com/salute-developers/GigaAM) by Salute Developers and converts them to Core ML with [scripts/convert_speech_model.py](../scripts/convert_speech_model.py); there is no ready Core ML version. That needs Python 3.12 and about 1.3 GB of downloads in `build/convert`, which can be deleted afterwards. The model is under the MIT License (`speech/LICENSE.txt`).
 
-The speech model is NVIDIA's Nemotron Unified ASR 0.6B, under the OpenMDW License 1.1 (`LICENSE.md`, downloaded with it).
+`make model` downloads `voices/`, a pinned version of [speaker-diarization-coreml](https://huggingface.co/FluidInference/speaker-diarization-coreml), and checks both models against [scripts/speech_model.json](../scripts/speech_model.json). These are pyannote's Community-1, under CC-BY-4.0 (`voices/NOTICE.md`, downloaded with them).
 
-The models in `voices/` are pyannote's Community-1, under CC-BY-4.0 (`voices/NOTICE.md`, downloaded with them).
+Without the models the app builds and records, but does not transcribe or tell speakers apart.

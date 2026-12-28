@@ -20,12 +20,12 @@ In early development, with nothing to download yet. What the code does today:
 - Notices a call in any app: the app uses the microphone and plays sound at the same time.
 - Records the app and your microphone to two separate files on the Mac.
 - Sorts meetings into projects by app, asks about apps it does not know, and can record two calls at once.
-- Turns speech into text while people speak, on the Mac itself, in Russian with English terms.
+- Turns speech into text while people speak, on the Mac itself, in Russian and English.
 - Tells the speakers on the other side apart. Give one a name, and the project recognizes the voice in its next meetings.
 
 It makes no summaries yet.
 
-Build it with Xcode 27 or later: run `make model` once to get the speech and voice models (620 MB), then open `ShowMyMeet.xcodeproj` and run. Requires macOS 15 or later.
+Build it with Xcode 27 or later: run `make speech-model model` once to get the speech and voice models (255 MB; converting the speech model downloads 1.3 GB and needs Python 3.12), then open `ShowMyMeet.xcodeproj` and run. Requires macOS 15 or later.
 
 ## Planned
 

@@ -4,7 +4,7 @@ import Foundation
 struct WordAssembler {
     private static let boundary: Character = "\u{2581}"
     /// How long the last piece of a word is taken to last: one encoder frame.
-    private static let pieceDuration: TimeInterval = 0.08
+    private static let pieceDuration: TimeInterval = 0.04
     /// A word is complete when nothing was added to it for this long.
     private static let pause: TimeInterval = 0.8
 

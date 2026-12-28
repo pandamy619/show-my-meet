@@ -4,45 +4,34 @@ import Testing
 @testable import ShowMyMeet
 
 struct SpeechFeaturesTests {
-    private func tone(_ frequency: Double, seconds: Double, level: Double = 0.5) -> [Float] {
-        (0..<Int(seconds * 16_000)).map { Float(level * sin(2 * .pi * frequency * Double($0) / 16_000)) }
+    private func tone(_ frequency: Double, samples: Int) -> [Float] {
+        (0..<samples).map { Float(0.5 * sin(2 * .pi * frequency * Double($0) / 16_000)) }
     }
 
-    @Test func soundIsNormalisedAndSilenceStaysZero() throws {
-        let features = try SpeechFeatures(samples: 32_000)
-        #expect(features.frames == 201)
-        let noise = (0..<16_000).map { Float((($0 * 7919) % 1000)) / 1000 - 0.5 }
-        let (values, valid) = features.compute(noise[...], endsTrack: false)
-        #expect(valid == 100)
-        for band in [0, 40, 127] {
-            let row = values[(band * 201)..<((band + 1) * 201)]
-            let sound = row.prefix(100)
-            let mean = sound.reduce(0, +) / 100
-            let deviation = (sound.reduce(0) { $0 + ($1 - mean) * ($1 - mean) } / 99).squareRoot()
-            #expect(abs(mean) < 0.001)
-            #expect(abs(deviation - 1) < 0.01)
-            #expect(row.dropFirst(100).allSatisfy { $0 == 0 })
-        }
+    @Test func framesComeEveryTenMilliseconds() throws {
+        #expect(SpeechFeatures.samples(frames: 1) == 320)
+        #expect(SpeechFeatures.samples(frames: 64) == 10_400)
+        let features = try SpeechFeatures()
+        #expect(features.compute(tone(500, samples: 10_400)[...]).count == 64 * SpeechFeatures.bands)
+        #expect(features.compute([0, 0]).isEmpty)
     }
 
     @Test func aToneIsLoudestInItsOwnBand() throws {
-        // Half a second of silence, then the tone: its band changes most, so it deviates least from two levels.
-        let features = try SpeechFeatures(samples: 32_000)
-        let sound = [Float](repeating: 0, count: 16_000) + tone(1000, seconds: 1)
-        let values = features.compute(sound[...], endsTrack: false).values
-        // 1 kHz is mel 15 of 45.2 on the Slaney scale: band 128 * 15 / 45.2.
-        let row = values[(42 * 201)..<(43 * 201)].map { $0 }
-        #expect(row[50] < -0.9)
-        #expect(row[150] > 0.9)
+        // On the HTK scale 1 kHz is 1000 of 2840 mel: band 65 * 1000 / 2840 - 1.
+        let values = try SpeechFeatures().compute(tone(1000, samples: 1600)[...])
+        let frames = values.count / SpeechFeatures.bands
+        let middle = (0..<SpeechFeatures.bands).map { values[$0 * frames + frames / 2] }
+        #expect(middle.indices.max { middle[$0] < middle[$1] } == 22)
     }
 
-    @Test func theLastFramesOfATrackKeepItsPunctuation() {
-        let total = 617
-        for samples in stride(from: 160, to: 98_560, by: 160) {
-            let count = SpeechFeatures.validFrames(samples: samples, total: total, endsTrack: true)
-            #expect(!((count - 1) % 8 + 1 > 6))
-        }
-        #expect(SpeechFeatures.validFrames(samples: 1600, total: total, endsTrack: false) == 10)
-        #expect(SpeechFeatures.validFrames(samples: 0, total: total, endsTrack: true) == 0)
+    @Test func silenceIsTheQuietestValueAndNotInfinite() throws {
+        let values = try SpeechFeatures().compute([Float](repeating: 0, count: 1600)[...])
+        #expect(values.allSatisfy { abs($0 - log(1e-9)) < 0.001 })
+    }
+
+    @Test func aPieceOfLongerSoundGivesTheSameFrames() throws {
+        let sound = tone(300, samples: 4800)
+        let features = try SpeechFeatures()
+        #expect(features.compute(sound[1600..<3200]) == features.compute(Array(sound[1600..<3200])[...]))
     }
 }

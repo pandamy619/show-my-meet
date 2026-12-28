@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Downloads the speech and voice models into SpeechModel/ and checks them.
+"""Downloads the voice models into SpeechModel/ and checks them and the speech model, which `make speech-model` makes.
 
     scripts/fetch_model.py           download what is missing or wrong
     scripts/fetch_model.py --check   only check; fails if a model is not complete
@@ -42,7 +42,8 @@ def download(url, path, entry):
 
 def main():
     with open(os.path.join(SCRIPTS, "speech_model.json"), encoding="utf-8") as handle:
-        models = json.load(handle)["models"]
+        pinned = json.load(handle)
+    models = pinned["models"]
     missing = [(model, entry) for model in models for entry in model["files"]
                if not is_right(os.path.join(FOLDER, entry["file"]), entry)]
     if missing and "--check" in sys.argv[1:]:
@@ -51,6 +52,8 @@ def main():
         print("%s, %.1f MB" % (entry["file"], entry["size"] / 1e6), flush=True)
         url = "https://huggingface.co/%s/resolve/%s/%s" % (model["repository"], model["revision"], entry["source"])
         download(url, os.path.join(FOLDER, entry["file"]), entry)
+    if not all(is_right(os.path.join(FOLDER, entry["file"]), entry) for entry in pinned["converted"]):
+        sys.exit("error: the speech model is not complete, run `make speech-model`")
     print("the models are complete")
 
 

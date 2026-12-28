@@ -32,6 +32,25 @@ struct SpeechModelTests {
         #expect(words.map(\.text).joined(separator: " ").contains("проверку"), "\(words.map(\.text))")
     }
 
+    @Test(.timeLimit(.minutes(2)))
+    func piecesOfAnySizeGiveTheSameWords() async throws {
+        let sound = try await SyntheticVoice.speak("Отчёт будет готов к четвергу, осталось проверить базу.")
+        let model = try #require(SpeechModel(bundle: .main))
+        var texts: Set<String> = []
+        for size in [700, 1600, sound.count] {
+            let transcriber = try await model.transcriber()
+            var words: [RecognizedWord] = []
+            for start in stride(from: 0, to: sound.count, by: size) {
+                words += try await transcriber.append(Array(sound[start..<min(start + size, sound.count)]))
+            }
+            words += try await transcriber.finish()
+            #expect(zip(words, words.dropFirst()).allSatisfy { $0.start <= $1.start })
+            texts.insert(words.map(\.text).joined(separator: " "))
+        }
+        #expect(texts.count == 1, "\(texts)")
+        #expect(texts.first?.contains("четвергу") == true)
+    }
+
     private static func text(_ sound: [Float], _ model: SpeechModel) async throws -> String {
         let transcriber = try await model.transcriber()
         var words: [RecognizedWord] = []

@@ -10,7 +10,7 @@
 - Menu bar panel, main window with a strip of who spoke when, project settings and app settings, in English and Russian, light and dark.
 - Start mode per app, apps whose calls are not noticed, and how long a silence ends a meeting.
 - Audio sizes by project, and deleting the audio of a project without its meetings.
-- Live transcript on the Mac with NVIDIA Nemotron, carried inside the app. Meetings the app could not finish are transcribed at the next launch.
+- Live transcript on the Mac with GigaAM v4, carried inside the app. Meetings the app could not finish are transcribed at the next launch.
 
 ### Fixed
 

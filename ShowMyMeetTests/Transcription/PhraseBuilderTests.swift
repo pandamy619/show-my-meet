@@ -37,7 +37,7 @@ struct PhraseBuilderTests {
         #expect(finished.map(\.text) == ["отчет,"])
         #expect(finished.first?.start == 1)
         // A mark takes no time: the model may set it long after the word.
-        #expect(abs((finished.first?.end ?? 0) - 1.24) < 0.0001)
+        #expect(abs((finished.first?.end ?? 0) - 1.2) < 0.0001)
         #expect(words.add("<unk>", at: 2.1).isEmpty)
         // A space of its own completes the word and is none itself.
         #expect(words.add("▁", at: 2.2).map(\.text) == ["Влад"])
@@ -54,11 +54,11 @@ struct PhraseBuilderTests {
         #expect(words.finish(ifSilentAt: 5).isEmpty)
         // A full stop that comes later still ends the phrase, unless a pause has ended it.
         let mark = words.add(".", at: 2)
-        #expect(mark == [word(".", 1.08, 1.08)])
+        #expect(mark == [word(".", 1.04, 1.04)])
         #expect(words.finish().isEmpty)
         var phrases = PhraseBuilder()
-        #expect(phrases.add([word("понял", 1, 1.08)]).isEmpty)
-        #expect(phrases.add(mark) == [TranscriptPhrase([word("понял.", 1, 1.08)])])
+        #expect(phrases.add([word("понял", 1, 1.04)]).isEmpty)
+        #expect(phrases.add(mark) == [TranscriptPhrase([word("понял.", 1, 1.04)])])
         #expect(phrases.add(mark).isEmpty)
         #expect(phrases.draft == nil)
     }
