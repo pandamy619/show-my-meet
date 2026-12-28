@@ -21,6 +21,17 @@ struct SpeechModelTests {
         }
     }
 
+    @Test(.timeLimit(.minutes(2)))
+    func theLastWordComesWhileThePauseLasts() async throws {
+        let sound = try await SyntheticVoice.speak("Мы закончили проверку")
+        let model = try #require(SpeechModel(bundle: .main))
+        let transcriber = try await model.transcriber()
+        // Two seconds as a microphone hears an empty room.
+        let room = (0..<32_000).map { Float(($0 * 7919) % 1000) / 1_000_000 - 0.0005 }
+        let words = try await transcriber.append(sound + room)
+        #expect(words.map(\.text).joined(separator: " ").contains("проверку"), "\(words.map(\.text))")
+    }
+
     private static func text(_ sound: [Float], _ model: SpeechModel) async throws -> String {
         let transcriber = try await model.transcriber()
         var words: [RecognizedWord] = []

@@ -39,12 +39,12 @@ struct SpeechFeatures {
         }
         let padded = emphasized(sound)
         let silence = [Float](repeating: 0, count: Self.transform)
+        var byFrame = [Float](repeating: 0, count: frames * Self.bands)
         for frame in 0..<valid {
             let bands = logMel(of: padded, at: frame * Self.hop, imaginary: silence)
-            for band in 0..<Self.bands {
-                byBand[band * frames + frame] = bands[band]
-            }
+            byFrame.replaceSubrange((frame * Self.bands)..<((frame + 1) * Self.bands), with: bands)
         }
+        vDSP_mtrans(byFrame, 1, &byBand, 1, vDSP_Length(Self.bands), vDSP_Length(frames))
         Self.normalize(&byBand, frames: frames, valid: valid)
         return (byBand, valid)
     }
@@ -65,25 +65,22 @@ struct SpeechFeatures {
     /// The sound with its high frequencies raised, half a transform of silence before it and enough after it.
     private func emphasized(_ sound: ArraySlice<Float>) -> [Float] {
         let margin = Self.transform / 2
-        var padded = [Float](repeating: 0, count: samples + 2 * margin)
-        var previous: Float = 0
-        for (index, sample) in sound.prefix(samples).enumerated() {
-            padded[margin + index] = sample - Self.preemphasis * previous
-            previous = sample
-        }
+        let sound = sound.prefix(samples)
         // The filter runs over the silence after the sound as well.
-        if sound.count < samples {
-            padded[margin + sound.count] = -Self.preemphasis * previous
-        }
-        return padded
+        let count = min(sound.count + 1, samples)
+        let current = sound + [Float](repeating: 0, count: count - sound.count)
+        let previous = [0] + sound.prefix(count - 1)
+        let raised = vDSP.add(multiplication: (previous, -Self.preemphasis), current)
+        return [Float](repeating: 0, count: margin) + raised
+            + [Float](repeating: 0, count: samples - count + margin)
     }
 
     private func logMel(of padded: [Float], at start: Int, imaginary: [Float]) -> [Float] {
         let offset = (Self.transform - Self.window) / 2
         var frame = [Float](repeating: 0, count: Self.transform)
-        for index in 0..<Self.window {
-            frame[offset + index] = padded[start + offset + index] * hann[index]
-        }
+        let first = start + offset
+        frame.replaceSubrange(
+            offset..<(offset + Self.window), with: vDSP.multiply(padded[first..<(first + Self.window)], hann))
         let spectrum = fourier.transform(real: frame, imaginary: imaginary)
         let power = vDSP.add(
             vDSP.square(spectrum.real[0..<Self.bins]), vDSP.square(spectrum.imaginary[0..<Self.bins]))
@@ -91,19 +88,16 @@ struct SpeechFeatures {
         vDSP_mmul(
             filters, 1, power, 1, &bands, 1, vDSP_Length(Self.bands), 1, vDSP_Length(Self.bins))
         let floor = Float(sign: .plus, exponent: -24, significand: 1)
-        return bands.map { log($0 + floor) }
+        return vForce.log(vDSP.add(floor, bands))
     }
 
     /// Mean 0 and deviation 1 in every band over the frames that hold sound; the others stay 0.
     private static func normalize(_ values: inout [Float], frames: Int, valid: Int) {
         for band in 0..<bands {
             let range = (band * frames)..<(band * frames + valid)
-            let mean = vDSP.mean(values[range])
-            let variance = values[range].reduce(Float(0)) { $0 + ($1 - mean) * ($1 - mean) }
-            let deviation = (variance / Float(max(valid - 1, 1))).squareRoot() + 1e-5
-            for index in range {
-                values[index] = (values[index] - mean) / deviation
-            }
+            let centered = vDSP.add(-vDSP.mean(values[range]), values[range])
+            let deviation = (vDSP.sumOfSquares(centered) / Float(max(valid - 1, 1))).squareRoot() + 1e-5
+            values.replaceSubrange(range, with: vDSP.divide(centered, deviation))
         }
     }
 

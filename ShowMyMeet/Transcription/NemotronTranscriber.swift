@@ -168,7 +168,8 @@ private final class NemotronStream {
                 found += words.add(vocabulary[token], at: time)
             }
         }
-        return found
+        let heard = Double((step.firstFrame + frames.upperBound) * StreamWindow.Shape.frameSamples) / 16_000
+        return found + words.finish(ifSilentAt: heard)
     }
 }
 

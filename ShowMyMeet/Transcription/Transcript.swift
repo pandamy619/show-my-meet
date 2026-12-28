@@ -5,6 +5,9 @@ struct RecognizedWord: Sendable, Equatable {
     /// Seconds from the beginning of the track.
     let start: TimeInterval
     let end: TimeInterval
+
+    /// A punctuation mark that came after its word was returned.
+    var isMark: Bool { !text.isEmpty && text.allSatisfy(\.isPunctuation) }
 }
 
 /// A phrase of one speaker on one track.
@@ -51,10 +54,18 @@ struct PhraseBuilder {
     mutating func add(_ new: [RecognizedWord]) -> [TranscriptPhrase] {
         var finished: [TranscriptPhrase] = []
         for word in new {
-            if startsNewPhrase(word) {
-                finished += flush()
+            if word.isMark {
+                // Without a word it belongs to a phrase that is already finished.
+                guard let last = words.popLast() else {
+                    continue
+                }
+                words.append(RecognizedWord(text: last.text + word.text, start: last.start, end: last.end))
+            } else {
+                if startsNewPhrase(word) {
+                    finished += flush()
+                }
+                words.append(word)
             }
-            words.append(word)
             if let end = word.text.last, ".?!…".contains(end) {
                 finished += flush()
             }

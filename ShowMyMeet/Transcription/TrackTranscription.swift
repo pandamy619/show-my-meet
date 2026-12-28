@@ -19,6 +19,8 @@ struct TrackTranscription: Sendable {
     /// Blocks before the sound that woke it, so the first word is whole.
     private static let preRoll = 3
     private static let mostAtOnce = 10
+    /// Words come this much later than they are said: what the model looks ahead and the pause that ends a word.
+    private static let delay: TimeInterval = 1.4
 
     let url: URL
     let recognizer: any SpeechRecognizing
@@ -63,7 +65,9 @@ struct TrackTranscription: Sendable {
                     session = new
                 }
                 if let current = session {
-                    await report(try await current.append(block), in: &phrases, to: output)
+                    await report(
+                        try await current.append(block), in: &phrases,
+                        heard: Double(frame + start + block.count) / TrackWriter.sampleRate, to: output)
                     if quiet >= Self.rest {
                         await report(try await current.finish(), in: &phrases, isOver: true, to: output)
                         session = nil
@@ -78,13 +82,15 @@ struct TrackTranscription: Sendable {
     }
 
     private func report(
-        _ words: [RecognizedWord], in phrases: inout PhraseBuilder, isOver: Bool = false,
-        to output: (Output) async -> Void
+        _ words: [RecognizedWord], in phrases: inout PhraseBuilder, heard: TimeInterval? = nil,
+        isOver: Bool = false, to output: (Output) async -> Void
     ) async {
         let before = phrases.draft
         var finished = phrases.add(words)
         if isOver {
             finished += phrases.flush()
+        } else if let heard {
+            finished += phrases.flush(ifSilentAt: heard - Self.delay)
         }
         if !finished.isEmpty {
             await output(.phrases(finished))

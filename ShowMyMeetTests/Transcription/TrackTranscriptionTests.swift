@@ -10,11 +10,21 @@ struct TrackTranscriptionTests {
     }
 
     private func transcribe(_ parts: [[Float]], recognizer: FakeRecognizer) async throws -> [TranscriptPhrase] {
+        var phrases: [TranscriptPhrase] = []
+        for case .phrases(let new) in try await outputs(parts, recognizer: recognizer) {
+            phrases += new
+        }
+        return phrases
+    }
+
+    private func outputs(
+        _ parts: [[Float]], recognizer: FakeRecognizer
+    ) async throws -> [TrackTranscription.Output] {
         let url = FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).caf")
         defer { try? FileManager.default.removeItem(at: url) }
         let left = Mutex(parts)
         let writer = Mutex<TrackFileWriter?>(nil)
-        let phrases = Mutex<[TranscriptPhrase]>([])
+        let outputs = Mutex<[TrackTranscription.Output]>([])
         // Each time it waits, more sound is written, as in a meeting.
         let work = TrackTranscription(
             url: url, recognizer: recognizer, isEnded: { left.withLock { $0.isEmpty } },
@@ -29,11 +39,9 @@ struct TrackTranscriptionTests {
                 }
             })
         try await work.run { output in
-            if case .phrases(let new) = output {
-                phrases.withLock { $0 += new }
-            }
+            outputs.withLock { $0.append(output) }
         }
-        return phrases.withLock { $0 }
+        return outputs.withLock { $0 }
     }
 
     @Test func aGrowingFileIsTranscribedToItsEnd() async throws {
@@ -54,6 +62,20 @@ struct TrackTranscriptionTests {
         // The model starts 0.3 s before the sound that woke it.
         #expect(zip(phrases.map(\.start), [29.7, 90.7]).allSatisfy { abs($0 - $1) < 0.01 })
         #expect(recognizer.sessions.withLock { $0 } == 2)
+    }
+
+    @Test func aPhraseIsFinishedByAPauseNotByTheNextPhrase() async throws {
+        // The pause is not digital silence, so the model keeps listening.
+        let outputs = try await outputs(
+            [sound(0.3, seconds: 1), sound(0.001, seconds: 4), sound(0.4, seconds: 1)],
+            recognizer: FakeRecognizer(mark: ""))
+        let first = TranscriptPhrase([RecognizedWord(text: "3", start: 0, end: 0.9)])
+        let second = TranscriptPhrase([RecognizedWord(text: "4", start: 5, end: 5.9)])
+        #expect(
+            outputs == [
+                .draft(first), .phrases([try #require(first)]), .draft(nil),
+                .draft(second), .phrases([try #require(second)]), .draft(nil),
+            ])
     }
 
     @Test func silenceNeverWakesTheModel() async throws {
