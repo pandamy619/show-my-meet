@@ -118,6 +118,16 @@ extension LibraryStore {
         }
     }
 
+    /// The name was a mistake, and so was what the project learned of the voice.
+    func removeName(of id: UUID) throws {
+        try write { context in
+            let speaker = try speaker(id, in: context)
+            unlearn(speaker, in: context)
+            speaker.name = ""
+            speaker.isRecognized = false
+        }
+    }
+
     /// Two speakers were one person. Everything of the first goes to the second.
     func mergeSpeaker(_ id: UUID, into target: UUID) throws {
         try write { context in

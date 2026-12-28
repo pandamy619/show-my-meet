@@ -170,11 +170,16 @@ struct Screenshots {
                 on.page(meeting),
                 name, width: width, height: 760)
         }
-        let unnamed = try #require(speakers.speakers[meeting.id]?.last { $0.name.isEmpty })
-        try await save(
-            SpeakerPanel(
-                meeting: meeting, project: "Заказчик", lines: transcripts.lines[meeting.id] ?? [], speakers: speakers,
-                player: on.player, selected: .constant(unnamed.id)), "speaker-selected", width: 320, height: 560)
+        let shown = speakers.speakers[meeting.id] ?? []
+        for (name, speaker) in [
+            ("selected", shown.last { $0.name.isEmpty }), ("named", shown.first { !$0.name.isEmpty }),
+        ] {
+            try await save(
+                SpeakerPanel(
+                    meeting: meeting, project: "Заказчик", lines: transcripts.lines[meeting.id] ?? [],
+                    speakers: speakers, player: on.player, selected: .constant(speaker?.id)), "speaker-\(name)",
+                width: 320, height: 600)
+        }
     }
 
     private func savePages(_ on: Screens, meeting: Meeting, projects: [Project]) async throws {

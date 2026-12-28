@@ -119,6 +119,40 @@ struct SpeakerCenterTests {
         #expect(speakers.candidates(for: stranger, in: next, project: UUID()).isEmpty, "other projects do not mix in")
     }
 
+    @Test func aNameGivenByMistakeGoesWithTheVoiceItTaught() async throws {
+        let first = try await record(talk)
+        let (transcripts, speakers) = centers()
+        await transcripts.finishOld()
+        let project = try await store.meetings().first?.projectID
+        let two = try #require(speakers.speakers[first]?.last)
+        #expect(!speakers.soundsUnlike("Олег", two, project: project), "nobody has this name yet")
+        await speakers.name(two, "Олег", remembersVoice: true, in: first)
+        let right = try #require(speakers.voices.first)
+
+        let next = try await record([3, 3, 3, 3])
+        await transcripts.finishOld()
+        let stranger = try #require(speakers.speakers[next]?.first)
+        #expect(speakers.soundsUnlike(" олег".trimmingCharacters(in: .whitespaces), stranger, project: project))
+        #expect(!speakers.soundsUnlike("Иван", stranger, project: project))
+        // The owner clicked the wrong name all the same.
+        await speakers.name(stranger, "Олег", remembersVoice: true, in: next)
+        #expect(speakers.voices.map(\.meetings) == [2])
+        let named = try #require(speakers.speakers[next]?.first)
+        #expect(!speakers.soundsUnlike("Олег", named, project: project), "it is part of the voice now")
+        await speakers.removeName(of: named, in: next)
+        #expect(speakers.speakers[next]?.map(\.name) == [""])
+        #expect(speakers.speakers[next]?.first?.print != nil, "the speaker can still be named")
+        let left = try #require(speakers.voices.first)
+        #expect(left.meetings == 1)
+        #expect(left.evidence == right.evidence)
+        #expect(left.print.similarity(to: right.print) > 0.9999)
+
+        // The last name of a voice takes the voice with it.
+        await speakers.removeName(of: try #require(speakers.speakers[first]?.last), in: first)
+        #expect(speakers.voices.isEmpty)
+        #expect(speakers.people.isEmpty)
+    }
+
     @Test func meetingsOfEarlierBuildsAndFailuresAreTriedAgain() async throws {
         let id = try await record(talk)
         let (transcripts, failing) = centers(FakeVoices(failures: 1))

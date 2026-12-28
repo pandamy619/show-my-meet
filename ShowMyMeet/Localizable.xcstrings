@@ -593,6 +593,17 @@
         }
       }
     },
+    "Is this the same %@?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Это тот же человек, %@?"
+          }
+        }
+      }
+    },
     "Keep" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1088,6 +1099,17 @@
         }
       }
     },
+    "Remove the Name" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Убрать имя"
+          }
+        }
+      }
+    },
     "Rename" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1344,6 +1366,17 @@
         }
       }
     },
+    "The Same Person" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тот же человек"
+          }
+        }
+      }
+    },
     "The app stops recognizing it. The name in past meetings stays." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1421,6 +1454,17 @@
         }
       }
     },
+    "The project also forgets what it learned of this voice here." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проект забудет и голос, который запомнил здесь."
+          }
+        }
+      }
+    },
     "The speakers could not be told apart. The app tries again when it next opens." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1450,6 +1494,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Голос похож"
+          }
+        }
+      }
+    },
+    "The voice is not like in the other meetings. If this is someone else, give them a name that differs, for example with a surname." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Голос не похож на тот, что был на других встречах. Если это другой человек, дайте ему имя, которое отличается, например с фамилией."
           }
         }
       }

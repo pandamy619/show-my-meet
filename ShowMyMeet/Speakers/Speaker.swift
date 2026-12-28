@@ -37,6 +37,8 @@ struct KnownVoice: Sendable, Identifiable, Equatable {
     static let certain: Float = 1
     /// The name is suggested to the owner when closer than this.
     static let likely: Float = 0
+    /// Below this it is most likely someone else of the same name, so the owner is asked.
+    static let unlike: Float = -1
     /// Two known voices this close to each other are both possible, so the owner decides.
     private static let doubt: Float = 0.5
 

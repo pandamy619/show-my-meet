@@ -92,6 +92,16 @@ final class SpeakerCenter: TranscriptObserver {
         }
     }
 
+    /// Whether the project knows someone of this name with quite another voice.
+    func soundsUnlike(_ name: String, _ speaker: Speaker, project: UUID?) -> Bool {
+        guard let print = speaker.print,
+            let voice = voices(of: project).first(where: { $0.name.isSameName(as: name) }), voice.id != speaker.voiceID
+        else {
+            return false
+        }
+        return voice.closeness(to: print, speaker.evidence) < KnownVoice.unlike
+    }
+
     /// Names, the most likely first.
     private func soundsLike(_ speaker: Speaker, in meeting: UUID, project: UUID?) -> [String] {
         guard let print = speaker.print else {
@@ -141,6 +151,10 @@ final class SpeakerCenter: TranscriptObserver {
         await change(meeting) {
             try await self.store.nameSpeaker(speaker.id, name, remembersVoice: remembersVoice)
         }
+    }
+
+    func removeName(of speaker: Speaker, in meeting: UUID) async {
+        await change(meeting) { try await self.store.removeName(of: speaker.id) }
     }
 
     func merge(_ speaker: Speaker, into other: Speaker, in meeting: UUID) async {

@@ -10,11 +10,19 @@ struct SpeakerPanel: View {
     /// The speaker whose lines are highlighted.
     @Binding var selected: UUID?
     @State private var merge: Merge?
+    @State private var doubt: Doubt?
 
     struct Merge {
         let from: Speaker
         let into: Speaker
         let lines: Int
+    }
+
+    /// A name whose voice in the project is another one.
+    struct Doubt {
+        let speaker: Speaker
+        let name: String
+        let remembersVoice: Bool
     }
 
     var body: some View {
@@ -39,6 +47,18 @@ struct SpeakerPanel: View {
         } message: { merge in
             Text("Lines that move: \(merge.lines). The other speakers do not change.")
         }
+        .confirmationDialog(
+            doubt.map { Text("Is this the same \($0.name)?") } ?? Text(verbatim: ""),
+            isPresented: Binding(get: { doubt != nil }, set: { if !$0 { doubt = nil } }), presenting: doubt
+        ) { doubt in
+            Button("The Same Person") { save(doubt.speaker, doubt.name, remembersVoice: doubt.remembersVoice) }
+        } message: { _ in
+            Text(
+                """
+                The voice is not like in the other meetings. If this is someone else, give them a name that differs, \
+                for example with a surname.
+                """)
+        }
     }
 
     private func rows(_ all: [Speaker]) -> some View {
@@ -55,7 +75,7 @@ struct SpeakerPanel: View {
                         isSelected: Binding(
                             get: { selected == speaker.id }, set: { selected = $0 ? speaker.id : nil }),
                         name: { name(speaker, $0, remembersVoice: $1, among: all) },
-                        merge: { ask(speaker, into: $0) })
+                        removeName: { removeName(of: speaker) }, merge: { ask(speaker, into: $0) })
                 }
                 .background(selected == speaker.id ? Color(.Theme.othersTint) : .clear)
             }
@@ -98,8 +118,23 @@ struct SpeakerPanel: View {
             ask(speaker, into: same)
             return
         }
+        if remembersVoice, speakers.soundsUnlike(name, speaker, project: meeting.projectID) {
+            doubt = Doubt(
+                speaker: speaker, name: name.trimmingCharacters(in: .whitespacesAndNewlines),
+                remembersVoice: remembersVoice)
+            return
+        }
+        save(speaker, name, remembersVoice: remembersVoice)
+    }
+
+    private func save(_ speaker: Speaker, _ name: String, remembersVoice: Bool) {
         selected = nil
         Task { await speakers.name(speaker, name, remembersVoice: remembersVoice, in: meeting.id) }
+    }
+
+    private func removeName(of speaker: Speaker) {
+        selected = nil
+        Task { await speakers.removeName(of: speaker, in: meeting.id) }
     }
 
     private func ask(_ speaker: Speaker, into other: Speaker) {
@@ -139,6 +174,7 @@ private struct SpeakerRow: View {
     let sample: VoiceSample?
     @Binding var isSelected: Bool
     let name: (String, _ remembersVoice: Bool) -> Void
+    let removeName: () -> Void
     let merge: (Speaker) -> Void
     @State private var newName = ""
     @State private var remembersVoice = true
@@ -192,6 +228,11 @@ private struct SpeakerRow: View {
                 }
                 .menuStyle(.button).buttonStyle(.regular).menuIndicator(.hidden).fixedSize()
             }
+        }
+        if !speaker.name.isEmpty {
+            Button("Remove the Name", action: removeName)
+                .buttonStyle(.plain).foregroundStyle(Color(.Theme.alert))
+                .help(Text("The project also forgets what it learned of this voice here."))
         }
     }
 
