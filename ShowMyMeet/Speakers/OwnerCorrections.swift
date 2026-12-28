@@ -95,6 +95,7 @@ extension SpeakerLabels {
         }
         speakers[target].print = VoicePrint.average(
             [into, from].compactMap { speaker in speaker.print.map { ($0, Float(speaker.seconds)) } })
+        speakers[target].evidence = VoiceEvidence.joined(into.evidence, from.evidence)
         speakers[target].seconds += from.seconds
     }
 }

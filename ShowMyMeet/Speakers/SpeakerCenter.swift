@@ -10,6 +10,8 @@ final class SpeakerCenter: TranscriptObserver {
     private(set) var speakers: [UUID: [Speaker]] = [:]
     /// The voices all projects know.
     private(set) var voices: [KnownVoice] = []
+    /// Everyone the owner named, by project, the ones met last first.
+    private(set) var people: [UUID: [Person]] = [:]
     /// Meetings that ended and are being divided among speakers.
     private(set) var running: Set<UUID> = []
     private(set) var failed: Set<UUID> = []
@@ -75,14 +77,36 @@ final class SpeakerCenter: TranscriptObserver {
     /// Whom a speaker without a name sounds like: a named speaker of the meeting or a voice of its project. Only a
     /// suggestion, the owner decides.
     func suggestion(for speaker: Speaker, in meeting: UUID, project: UUID?) -> String? {
-        guard speaker.name.isEmpty, let print = speaker.print else {
-            return nil
+        speaker.name.isEmpty ? soundsLike(speaker, in: meeting, project: project).first : nil
+    }
+
+    /// The people of the project to choose a name from: first whom the speaker sounds like, then the ones met last.
+    func candidates(for speaker: Speaker, in meeting: UUID, project: UUID?) -> [Candidate] {
+        let alike = soundsLike(speaker, in: meeting, project: project)
+        let known = project.flatMap { people[$0] } ?? []
+        let others = known.map(\.name).filter { name in !alike.contains { $0.isSameName(as: name) } }
+        return (alike + others).filter { !$0.isSameName(as: speaker.name) }.map { name in
+            Candidate(
+                name: name, soundsAlike: alike.contains(name),
+                meetings: known.first { $0.name.isSameName(as: name) }?.meetings ?? 0)
         }
-        let named = (speakers[meeting] ?? []).filter { !$0.name.isEmpty }.compactMap { other in
-            other.print.map { (other.name, $0.similarity(to: print)) }
+    }
+
+    /// Names, the most likely first.
+    private func soundsLike(_ speaker: Speaker, in meeting: UUID, project: UUID?) -> [String] {
+        guard let print = speaker.print else {
+            return []
         }
-        let known = voices(of: project).map { ($0.name, $0.print.similarity(to: print)) }
-        return (named + known).filter { $0.1 >= KnownVoice.likely }.max { $0.1 < $1.1 }?.0
+        let named = (speakers[meeting] ?? []).filter { !$0.name.isEmpty && $0.id != speaker.id }.compactMap { other in
+            other.print.map { (other.name, KnownVoice.closeness($0, other.evidence, print, speaker.evidence)) }
+        }
+        let known = voices(of: project).map { ($0.name, $0.closeness(to: print, speaker.evidence)) }
+        var names: [String] = []
+        for (name, closeness) in (named + known).sorted(by: { $0.1 > $1.1 })
+        where closeness >= KnownVoice.likely && !names.contains(where: { $0.isSameName(as: name) }) {
+            names.append(name)
+        }
+        return names
     }
 
     func load(_ meeting: UUID) async {
@@ -94,6 +118,7 @@ final class SpeakerCenter: TranscriptObserver {
     func loadVoices() async {
         await read {
             self.voices = try await self.store.voices()
+            self.people = try await self.store.people()
         }
     }
 
@@ -185,7 +210,7 @@ final class SpeakerCenter: TranscriptObserver {
         guard followers[meeting] != nil else {
             return
         }
-        let names = KnownVoice.recognize(heard.prints, among: known).mapValues(\.name)
+        let names = KnownVoice.recognize(heard, among: known).mapValues(\.name)
         live[meeting] = Preliminary(heard: heard, names: names)
     }
 
@@ -300,5 +325,20 @@ private actor TrackVoices {
         }
         lastWindows = diarizer.windows
         return diarizer.result()
+    }
+}
+
+/// A name the owner can give a speaker with one click.
+struct Candidate: Equatable, Identifiable {
+    var id: String { name.lowercased() }
+    let name: String
+    let soundsAlike: Bool
+    /// In how many meetings of the project.
+    let meetings: Int
+}
+
+extension String {
+    func isSameName(as other: String) -> Bool {
+        localizedCaseInsensitiveCompare(other) == .orderedSame
     }
 }

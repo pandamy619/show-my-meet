@@ -10,7 +10,8 @@ protocol SpeechRecognizing: Sendable {
 
 /// The speech model the app carries. Loaded when the first meeting needs it and then shared by all tracks.
 actor SpeechModel: SpeechRecognizing {
-    let name = "gigaam-v4"
+    /// The second part changes when voices are heard in a new way: meetings then also get what that needs.
+    let name = "gigaam-v4 voices-2"
     private let folder: URL
     private var loading: Task<GigaamModel, any Error>?
 

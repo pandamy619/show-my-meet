@@ -7,6 +7,8 @@ struct Diarization: Sendable, Equatable {
     var votes: [[Float]]
     /// The voice of each speaker, by the speaker's number.
     var prints: [VoicePrint]
+    /// What was heard of each speaker, to find the same person in another meeting.
+    var evidence: [VoiceEvidence?] = []
 
     static let empty = Diarization(votes: [], prints: [])
 
@@ -244,6 +246,11 @@ struct Diarizer: Sendable {
             VoicePrint.average(
                 zip(voices, speakers).filter { $0.1 == speaker }.map { ($0.0.print, Float($0.0.clear)) })
         }
-        return prints.count == count ? Diarization(votes: votes, prints: prints) : .empty
+        let evidence = (0..<count).map { speaker in
+            let heard = zip(voices, speakers).filter { $0.1 == speaker }.map(\.0)
+            let clear = heard.filter { $0.clear >= tuning.clearSpeech }
+            return VoiceEvidence((clear.isEmpty ? heard : clear).map(\.traits))
+        }
+        return prints.count == count ? Diarization(votes: votes, prints: prints, evidence: evidence) : .empty
     }
 }

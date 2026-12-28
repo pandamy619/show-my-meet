@@ -945,6 +945,17 @@
         }
       }
     },
+    "People of the project" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Люди проекта"
+          }
+        }
+      }
+    },
     "Play the voice" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1428,6 +1439,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Расшифровка не полная. Звук сохранён: приложение попробует ещё раз при следующем запуске."
+          }
+        }
+      }
+    },
+    "The voice is alike" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Голос похож"
           }
         }
       }

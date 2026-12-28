@@ -87,6 +87,38 @@ struct SpeakerCenterTests {
         #expect(names(speakers, transcripts, next).first == "Олег")
     }
 
+    @Test func thePeopleOfTheProjectAreOfferedTheMostLikelyFirst() async throws {
+        let first = try await record(talk)
+        let (transcripts, speakers) = centers()
+        await transcripts.finishOld()
+        let named = try #require(speakers.speakers[first])
+        await speakers.name(named[0], "Ирина", remembersVoice: false, in: first)
+        await speakers.name(named[1], "Олег", remembersVoice: true, in: first)
+        let project = try #require(try await store.meetings().first?.projectID)
+        #expect(speakers.people[project]?.map(\.name) == ["Ирина", "Олег"])
+
+        // Voice 3 is new. Voice 2 is known, but the owner takes the name away to see what is offered.
+        let next = try await record([3, 3, 3, 3, 2, 2, 2, 2])
+        await transcripts.finishOld()
+        let (stranger, oleg) = (
+            try #require(speakers.speakers[next]?.first), try #require(speakers.speakers[next]?.last)
+        )
+        #expect(oleg.name == "Олег")
+        #expect(oleg.isRecognized)
+        let offered = speakers.candidates(for: stranger, in: next, project: project)
+        #expect(offered.map(\.name) == ["Ирина", "Олег"] || offered.map(\.name) == ["Олег", "Ирина"])
+        #expect(offered.allSatisfy { !$0.soundsAlike })
+        #expect(offered.first { $0.name == "Олег" }?.meetings == 2)
+        #expect(speakers.suggestion(for: stranger, in: next, project: project) == nil)
+        var unnamed = oleg
+        unnamed.name = ""
+        #expect(speakers.suggestion(for: unnamed, in: next, project: project) == "Олег")
+        let first3 = speakers.candidates(for: unnamed, in: next, project: project)
+        #expect(first3.first == Candidate(name: "Олег", soundsAlike: true, meetings: 2))
+        #expect(speakers.candidates(for: oleg, in: next, project: project).map(\.name) == ["Ирина"])
+        #expect(speakers.candidates(for: stranger, in: next, project: UUID()).isEmpty, "other projects do not mix in")
+    }
+
     @Test func meetingsOfEarlierBuildsAndFailuresAreTriedAgain() async throws {
         let id = try await record(talk)
         let (transcripts, failing) = centers(FakeVoices(failures: 1))

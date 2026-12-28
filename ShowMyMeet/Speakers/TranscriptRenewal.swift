@@ -11,7 +11,7 @@ struct RenewedTranscript: Sendable {
 }
 
 extension LibraryStore {
-    /// Complete transcripts another model made, newest first.
+    /// Complete transcripts another model made, oldest first: a voice named there is recognized in the later ones.
     func meetingsTranscribed(without model: String) throws -> [UUID] {
         let completed = MeetingStatus.completed.rawValue
         return try modelContext.fetch(
@@ -19,7 +19,7 @@ extension LibraryStore {
                 predicate: #Predicate {
                     $0.isTranscribed && $0.speechModel != model && $0.status == completed
                 },
-                sortBy: [SortDescriptor(\.startedAt, order: .reverse)])
+                sortBy: [SortDescriptor(\.startedAt)])
         ).map(\.id)
     }
 

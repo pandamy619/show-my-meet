@@ -14,7 +14,7 @@ struct SpeakerLabels: Equatable {
     ///   - lines: of the app's track, in order.
     ///   - known: voices of the meeting's project.
     init(_ lines: [TranscriptLine], heard: Diarization, known: [KnownVoice]) {
-        let names = KnownVoice.recognize(heard.prints, among: known)
+        let names = KnownVoice.recognize(heard, among: known)
         var indices: [Int: Int] = [:]
         for line in lines {
             let turns = Self.turns(of: line.phrase, in: heard)
@@ -28,7 +28,8 @@ struct SpeakerLabels: Equatable {
                             Speaker(
                                 id: UUID(), number: index + 1, name: names[voice]?.name ?? "",
                                 isRecognized: names[voice] != nil, voiceID: names[voice]?.id,
-                                print: heard.prints[voice]))
+                                print: heard.prints[voice],
+                                evidence: heard.evidence.indices.contains(voice) ? heard.evidence[voice] : nil))
                     }
                     speakers[index].seconds += phrase.end - phrase.start
                     author = .speaker(speakers[index].id)

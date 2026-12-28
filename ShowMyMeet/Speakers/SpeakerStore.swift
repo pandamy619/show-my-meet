@@ -15,6 +15,28 @@ extension LibraryStore {
         try modelContext.fetch(FetchDescriptor<VoiceRecord>(sortBy: [SortDescriptor(\.name)])).compactMap(\.value)
     }
 
+    /// Everyone the owner named, by project, the ones met last first. A name the app gave by the voice counts: that
+    /// voice has a name because of the owner.
+    func people() throws -> [UUID: [Person]] {
+        let speakers = try modelContext.fetch(FetchDescriptor<SpeakerRecord>(predicate: #Predicate { $0.name != "" }))
+        var found: [UUID: [Person]] = [:]
+        for (project, speakers) in Dictionary(grouping: speakers, by: { $0.meeting?.project?.id }) {
+            guard let project else {
+                continue
+            }
+            let byName = Dictionary(grouping: speakers) { $0.name.lowercased() }.values
+            found[project] = byName.compactMap { same in
+                let meetings = Dictionary(same.compactMap(\.meeting).map { ($0.id, $0.startedAt) }) { first, _ in first
+                }
+                guard let last = same.max(by: { $0.metAt < $1.metAt }) else {
+                    return nil
+                }
+                return Person(name: last.name, meetings: meetings.count, lastMet: last.metAt)
+            }.sorted { ($1.lastMet, $0.name) < ($0.lastMet, $1.name) }
+        }
+        return found
+    }
+
     /// Transcribed meetings whose speakers were not told apart, newest first.
     func meetingsWithoutSpeakers() throws -> [UUID] {
         let completed = MeetingStatus.completed.rawValue
@@ -115,6 +137,7 @@ extension LibraryStore {
                 speaker.voicePrint.flatMap(VoicePrint.init(data:)).map { ($0, Float(speaker.seconds)) }
             }
             into.voicePrint = VoicePrint.average(prints)?.data ?? into.voicePrint
+            into.evidence = VoiceEvidence.joined(into.evidenceValue, from.evidenceValue)?.data
             into.seconds += from.seconds
             for phrase in from.phrases {
                 phrase.speaker = into
@@ -175,6 +198,7 @@ extension LibraryStore {
             }
             for speaker in project.meetings.flatMap(\.speakers) {
                 speaker.voicePrint = nil
+                speaker.evidence = nil
             }
         }
         eraseDeleted()
@@ -211,6 +235,7 @@ extension LibraryStore {
             context.insert(voice)
         }
         voice.add(print, seconds: speaker.seconds)
+        voice.evidence = VoiceEvidence.joined(voice.evidenceValue, speaker.evidenceValue)?.data
         speaker.voice = voice
         speaker.isRecognized = false
     }
@@ -222,6 +247,9 @@ extension LibraryStore {
         }
         if !speaker.isRecognized, let print = speaker.voicePrint {
             voice.add(print, seconds: -speaker.seconds)
+            if let evidence = speaker.evidenceValue {
+                voice.evidence = voice.evidenceValue?.removing(evidence)?.data
+            }
             if voice.seconds < 0.01, !keepsVoice {
                 context.delete(voice)
             }
@@ -233,6 +261,7 @@ extension LibraryStore {
     func forget(_ voice: VoiceRecord, in context: ModelContext) {
         for speaker in voice.speakers {
             speaker.voicePrint = nil
+            speaker.evidence = nil
         }
         context.delete(voice)
     }
@@ -282,14 +311,21 @@ extension VoiceRecord {
             return nil
         }
         let meetings = Set(speakers.compactMap { $0.meeting?.id }).count
-        return KnownVoice(id: id, projectID: project.id, name: name, print: print, meetings: meetings)
+        return KnownVoice(
+            id: id, projectID: project.id, name: name, print: print, evidence: evidenceValue, meetings: meetings)
     }
+
+    fileprivate var evidenceValue: VoiceEvidence? { evidence.flatMap(VoiceEvidence.init(data:)) }
 }
 
 extension SpeakerRecord {
     var value: Speaker {
         Speaker(
             id: id, number: number, name: name, isRecognized: isRecognized, voiceID: voice?.id,
-            print: voicePrint.flatMap(VoicePrint.init(data:)), seconds: seconds)
+            print: voicePrint.flatMap(VoicePrint.init(data:)), evidence: evidenceValue, seconds: seconds)
     }
+
+    fileprivate var evidenceValue: VoiceEvidence? { evidence.flatMap(VoiceEvidence.init(data:)) }
+
+    fileprivate var metAt: Date { meeting?.startedAt ?? .distantPast }
 }

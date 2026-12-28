@@ -128,6 +128,8 @@ extension LibrarySchemaV1 {
         var isRecognized: Bool
         /// `VoicePrint.data`. nil once the owner deleted the voice.
         var voicePrint: Data?
+        /// `VoiceEvidence.data`, deleted together with the print. Added after the first build.
+        var evidence: Data?
         /// Seconds of speech, the weight of the print.
         var seconds: Double
         /// The project's voice this one belongs to.
@@ -141,6 +143,7 @@ extension LibrarySchemaV1 {
             name = speaker.name
             isRecognized = speaker.isRecognized
             voicePrint = speaker.print?.data
+            evidence = speaker.evidence?.data
             seconds = speaker.seconds
             self.voice = voice
             self.meeting = meeting
@@ -155,6 +158,8 @@ extension LibrarySchemaV1 {
         /// The sum of the prints it was made of, each times its seconds, so a print can be taken out again.
         var sum: Data
         var seconds: Double
+        /// The evidence of the same speakers, added up. Added after the first build.
+        var evidence: Data?
         var project: ProjectRecord?
         @Relationship(deleteRule: .nullify, inverse: \SpeakerRecord.voice) var speakers: [SpeakerRecord] = []
 

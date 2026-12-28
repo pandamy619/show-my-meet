@@ -54,6 +54,25 @@ struct SpeakerStoreTests {
         }
     }
 
+    @Test func theEvidenceOfAVoiceComesAndGoesWithItsSpeakers() async throws {
+        let id = UUID()
+        try await store.addDraft(id, app: .telegram, title: "Call", projectID: nil, now: .start)
+        let line = TranscriptLine(track: .app, phrase: TranscriptPhrase(start: 0, end: 4, text: "text"))
+        var heard = Diarization.turns([one], at: [line])
+        let evidence = try #require(VoiceEvidence([FakeVoices.traits([1: 1])]))
+        heard.evidence = [evidence]
+        try await store.setSpeakers(SpeakerLabels([line], heard: heard, known: []), of: id)
+        let speaker = try #require(try await library.reopened().speakers(of: id).first)
+        #expect(speaker.evidence == evidence)
+        try await store.nameSpeaker(speaker.id, "Олег", remembersVoice: true)
+        #expect(try await library.reopened().voices().first?.evidence == evidence)
+        #expect(try await store.people().values.first?.map(\.name) == ["Олег"])
+        // Deleting the voice deletes all that was kept of it.
+        try await store.deleteVoice(try #require(try await store.voices().first).id)
+        #expect(try await store.speakers(of: id).first?.evidence == nil)
+        #expect(try await store.people().values.first?.map(\.name) == ["Олег"], "the name stays")
+    }
+
     @Test func aVoiceIsKnownOnlyInItsProject() async throws {
         let (work, home) = (
             try await store.createProject(name: "Work", now: .start),

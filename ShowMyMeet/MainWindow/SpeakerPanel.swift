@@ -50,6 +50,7 @@ struct SpeakerPanel: View {
                     SpeakerRow(
                         speaker: speaker, others: all.filter { $0.id != speaker.id }, detail: detail(speaker),
                         suggestion: speakers.suggestion(for: speaker, in: meeting.id, project: meeting.projectID),
+                        candidates: speakers.candidates(for: speaker, in: meeting.id, project: meeting.projectID),
                         project: project, player: player, sample: sample(of: speaker),
                         isSelected: Binding(
                             get: { selected == speaker.id }, set: { selected = $0 ? speaker.id : nil }),
@@ -109,7 +110,7 @@ struct SpeakerPanel: View {
 extension Speaker {
     func isNamed(_ other: String) -> Bool {
         let other = other.trimmingCharacters(in: .whitespacesAndNewlines)
-        return !name.isEmpty && name.localizedCaseInsensitiveCompare(other) == .orderedSame
+        return !name.isEmpty && name.isSameName(as: other)
     }
 }
 
@@ -132,6 +133,7 @@ private struct SpeakerRow: View {
     let others: [Speaker]
     let detail: Text
     let suggestion: String?
+    let candidates: [Candidate]
     let project: String
     let player: VoicePlayer
     let sample: VoiceSample?
@@ -173,6 +175,9 @@ private struct SpeakerRow: View {
             Text("Who is it?")
             TextField("Their name", text: $newName).textFieldStyle(.roundedBorder).labelsHidden().onSubmit(save)
         }
+        CandidateList(candidates: candidates, typed: newName, current: speaker.name) { chosen in
+            name(chosen, remembersVoice && speaker.print != nil)
+        }
         if speaker.print != nil {
             Toggle("Recognize this voice in meetings of the project “\(project)”", isOn: $remembersVoice)
                 .toggleStyle(.checkbox).fixedSize(horizontal: false, vertical: true)
@@ -199,6 +204,54 @@ private struct SpeakerRow: View {
     }
 }
 
+/// The people of the project to choose from instead of typing. Whom the speaker sounds like comes first.
+private struct CandidateList: View {
+    private static let most = 5
+
+    let candidates: [Candidate]
+    /// Narrows the list down once the owner types.
+    let typed: String
+    let current: String
+    let choose: (String) -> Void
+
+    var body: some View {
+        let typed = typed.trimmingCharacters(in: .whitespacesAndNewlines)
+        let isTyping = !typed.isEmpty && !typed.isSameName(as: current)
+        let shown = candidates.filter { !isTyping || $0.name.localizedCaseInsensitiveContains(typed) }
+        if !shown.isEmpty {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("People of the project").font(.callout).foregroundStyle(Color(.Theme.textSecondary))
+                ForEach(shown.prefix(Self.most)) { candidate in
+                    Button {
+                        choose(candidate.name)
+                    } label: {
+                        row(candidate)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+    }
+
+    private func row(_ candidate: Candidate) -> some View {
+        HStack(spacing: 8) {
+            Text(verbatim: candidate.name).fontWeight(.semibold).lineLimit(1)
+            Spacer()
+            if candidate.soundsAlike {
+                Label("The voice is alike", systemImage: "waveform").foregroundStyle(Color(.Theme.others))
+            } else {
+                Text("\(candidate.meetings) meetings").foregroundStyle(Color(.Theme.textSecondary))
+            }
+        }
+        .font(.callout)
+        .padding(.horizontal, 10).frame(maxWidth: .infinity, minHeight: 30)
+        .background(
+            candidate.soundsAlike ? Color(.Theme.othersTint) : Color(.Theme.controlFill), in: .rect(cornerRadius: 7)
+        )
+        .contentShape(.rect)
+    }
+}
+
 /// Plays a few seconds of a voice.
 struct PlayButton: View {
     let id: UUID
@@ -221,7 +274,7 @@ struct PlayButton: View {
 /// The name beside a line. After the meeting it is a menu that gives this one line to someone else.
 struct AuthorName: View {
     let line: TranscriptLine
-    let meeting: UUID
+    let meeting: Meeting
     let speakers: SpeakerCenter
     let canChange: Bool
     @State private var isHovered = false
@@ -233,8 +286,15 @@ struct AuthorName: View {
             Menu {
                 Section("Who said this line?") {
                     choice(Text("Me"), .me)
-                    ForEach(speakers.speakers[meeting] ?? []) { speaker in
+                    ForEach(speakers.speakers[meeting.id] ?? []) { speaker in
                         choice(Text(verbatim: speaker.displayName), .speaker(speaker.id))
+                    }
+                }
+                if !absent.isEmpty {
+                    Section("People of the project") {
+                        ForEach(absent) { person in
+                            Button(person.name) { add(person.name) }
+                        }
                     }
                 }
                 Divider()
@@ -256,9 +316,8 @@ struct AuthorName: View {
             .alert("New Speaker", isPresented: $isAdding) {
                 TextField("Their name", text: $newName)
                 Button("Add") {
-                    let name = newName
+                    add(newName)
                     newName = ""
-                    Task { await speakers.setNewAuthor(name, of: line, in: meeting) }
                 }
                 Button("Cancel", role: .cancel) { newName = "" }
             }
@@ -267,9 +326,22 @@ struct AuthorName: View {
         }
     }
 
+    /// Known in the project, but not among the speakers of this meeting.
+    private var absent: [Person] {
+        let present = speakers.speakers[meeting.id] ?? []
+        return (meeting.projectID.flatMap { speakers.people[$0] } ?? []).filter { person in
+            !present.contains { $0.isNamed(person.name) }
+        }
+    }
+
+    private func add(_ name: String) {
+        Task { await speakers.setNewAuthor(name, of: line, in: meeting.id) }
+    }
+
     private var name: some View {
         let isMe = line.author == .me
-        let text = isMe ? Text("Me") : speakers.name(of: line, in: meeting).map { Text(verbatim: $0) } ?? Text("Others")
+        let text =
+            isMe ? Text("Me") : speakers.name(of: line, in: meeting.id).map { Text(verbatim: $0) } ?? Text("Others")
         return text.fontWeight(.semibold).lineLimit(1)
             .foregroundStyle(isMe ? Color(.Theme.me) : Color(.Theme.others))
     }
@@ -278,7 +350,7 @@ struct AuthorName: View {
         Toggle(
             isOn: Binding(
                 get: { line.author == author },
-                set: { if $0 { Task { await speakers.setAuthor(author, of: line, in: meeting) } } })
+                set: { if $0 { Task { await speakers.setAuthor(author, of: line, in: meeting.id) } } })
         ) { name }
     }
 }

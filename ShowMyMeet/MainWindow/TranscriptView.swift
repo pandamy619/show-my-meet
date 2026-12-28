@@ -72,7 +72,7 @@ struct TranscriptView: View {
 
     private func row(_ line: TranscriptLine, isDraft: Bool = false) -> some View {
         TranscriptRow(
-            line: line, meeting: meeting.id, speakers: speakers, isDraft: isDraft,
+            line: line, meeting: meeting, speakers: speakers, isDraft: isDraft,
             isHighlighted: line.author == highlighted)
     }
 
@@ -98,7 +98,7 @@ struct TranscriptView: View {
 
 private struct TranscriptRow: View {
     let line: TranscriptLine
-    let meeting: UUID
+    let meeting: Meeting
     let speakers: SpeakerCenter
     let isDraft: Bool
     let isHighlighted: Bool
@@ -109,7 +109,7 @@ private struct TranscriptRow: View {
                 .monospacedDigit().foregroundStyle(Color(.Theme.textSecondary)).frame(width: 52, alignment: .leading)
             AuthorName(
                 line: line, meeting: meeting, speakers: speakers,
-                canChange: speakers.speakers[meeting]?.isEmpty == false
+                canChange: speakers.speakers[meeting.id]?.isEmpty == false
             )
             .frame(width: 100, alignment: .leading)
             Text(verbatim: line.phrase.text)

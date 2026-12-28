@@ -170,7 +170,7 @@ struct Screenshots {
                 on.page(meeting),
                 name, width: width, height: 760)
         }
-        let unnamed = try #require(speakers.speakers[meeting.id]?.first { $0.name.isEmpty })
+        let unnamed = try #require(speakers.speakers[meeting.id]?.last { $0.name.isEmpty })
         try await save(
             SpeakerPanel(
                 meeting: meeting, project: "Заказчик", lines: transcripts.lines[meeting.id] ?? [], speakers: speakers,

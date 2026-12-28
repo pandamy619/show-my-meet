@@ -24,11 +24,13 @@ struct VoiceModelTests {
             #expect(heard.speaker(from: start, to: end) == index % 2)
             start = end
         }
-        #expect(heard.prints[0].similarity(to: heard.prints[1]) < KnownVoice.likely)
+        let (first, second) = (heard.evidence[0], heard.evidence[1])
+        #expect(KnownVoice.closeness(heard.prints[0], first, heard.prints[1], second) < KnownVoice.likely)
 
         var again = Diarizer(model: model)
         try await again.advance(isComplete: true) { from, count in Array(two.dropFirst(from).prefix(count)) }
         let voice = try #require(again.result().prints.first)
-        #expect(voice.similarity(to: heard.prints[1]) > KnownVoice.certain)
+        let evidence = again.result().evidence[0]
+        #expect(KnownVoice.closeness(voice, evidence, heard.prints[1], second) > KnownVoice.certain)
     }
 }

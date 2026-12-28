@@ -65,7 +65,37 @@ struct SpeakerLabelsTests {
     @Test func oneVoiceNamesOneSpeakerAndOnlyWhenItIsCertain() throws {
         let oleg = try voice("Олег", [1, 0])
         let prints = [[Float(0.95), 0.3], [1, 0.05], [0.8, 0.6]].compactMap { VoicePrint($0) }
-        #expect(KnownVoice.recognize(prints, among: [oleg]) == [1: oleg])
-        #expect(KnownVoice.recognize([prints[2]], among: [oleg]).isEmpty)
+        #expect(KnownVoice.recognize(Diarization(votes: [], prints: prints), among: [oleg]) == [1: oleg])
+        #expect(KnownVoice.recognize(Diarization(votes: [], prints: [prints[2]]), among: [oleg]).isEmpty)
+    }
+
+    /// Two remarks of a voice with these traits.
+    private func evidence(_ traits: [Int: Float]) -> VoiceEvidence? {
+        VoiceEvidence([FakeVoices.traits(traits), FakeVoices.traits(traits)])
+    }
+
+    private func heard(_ print: [Float], _ evidence: VoiceEvidence?) throws -> Diarization {
+        Diarization(votes: [], prints: [try #require(VoicePrint(print))], evidence: [evidence])
+    }
+
+    @Test func theEvidenceDecidesAndNotThePrint() throws {
+        var oleg = try voice("Олег", [1, 0])
+        oleg.evidence = evidence([1: 1])
+        // As one person in two real calls: the prints are only 0.63 alike.
+        let same = try heard([0.63, 0.777], evidence([1: 0.95, 2: 0.31]))
+        #expect(KnownVoice.recognize(same, among: [oleg]) == [0: oleg])
+        let other = try heard([1, 0.1], evidence([2: 1]))
+        #expect(KnownVoice.recognize(other, among: [oleg]).isEmpty)
+        #expect(oleg.closeness(to: other.prints[0], other.evidence[0]) < KnownVoice.likely)
+    }
+
+    @Test func betweenTwoVoicesThatBothFitTheOwnerDecides() throws {
+        var (oleg, ivan) = (try voice("Олег", [1, 0]), try voice("Иван", [1, 0.01]))
+        oleg.evidence = evidence([1: 1])
+        ivan.evidence = evidence([1: 1, 2: 0.05])
+        let heard = try heard([1, 0], evidence([1: 1]))
+        #expect(KnownVoice.recognize(heard, among: [oleg]) == [0: oleg])
+        #expect(KnownVoice.recognize(heard, among: [oleg, ivan]).isEmpty)
+        #expect(ivan.closeness(to: heard.prints[0], heard.evidence[0]) >= KnownVoice.likely)
     }
 }

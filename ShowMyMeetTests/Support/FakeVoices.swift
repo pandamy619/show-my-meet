@@ -21,7 +21,7 @@ final class FakeVoices: VoiceAnalyzing {
 
     /// Traits clear enough that even two remarks show whether they are one person's.
     static func traits(_ values: [Int: Float]) -> VoiceTraits {
-        VoiceTraits(values: (0..<10).map { 30 * (values[$0] ?? 0) }, spread: [Float](repeating: 10, count: 10))
+        VoiceTraits(values: (0..<100).map { 100 * (values[$0] ?? 0) }, spread: [Float](repeating: 10, count: 100))
     }
 
     private static func level(_ window: [Float], _ frame: Int) -> Int {
