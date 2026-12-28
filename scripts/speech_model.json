@@ -203,6 +203,42 @@
           "sha256": "99356b2985b8d43880a657024d941d450b38820451ccff903f76ed4e52d1868b"
         },
         {
+          "source": "PldaRho.mlmodelc/coremldata.bin",
+          "file": "voices/PldaRho.mlmodelc/coremldata.bin",
+          "size": 763,
+          "sha256": "4d9741477f721c79b09fcdfe455110c4b7d4272e2de3496bf1729d966d3ee418"
+        },
+        {
+          "source": "PldaRho.mlmodelc/metadata.json",
+          "file": "voices/PldaRho.mlmodelc/metadata.json",
+          "size": 2749,
+          "sha256": "b314cf25a93e46b4076883a6f5a2f8848b73c3851bd9d36074d067f35a1c7945"
+        },
+        {
+          "source": "PldaRho.mlmodelc/model.mil",
+          "file": "voices/PldaRho.mlmodelc/model.mil",
+          "size": 7613,
+          "sha256": "83aee2e5310d19b5f202aea97d07a0e12102556d1b32ef3ed08b36f7f9725041"
+        },
+        {
+          "source": "PldaRho.mlmodelc/analytics/coremldata.bin",
+          "file": "voices/PldaRho.mlmodelc/analytics/coremldata.bin",
+          "size": 243,
+          "sha256": "8940ea6044dbcbefa22da8cc41e0b485e1fb5ed89aecaf37c6e0c483a97ddcd7"
+        },
+        {
+          "source": "PldaRho.mlmodelc/weights/weight.bin",
+          "file": "voices/PldaRho.mlmodelc/weights/weight.bin",
+          "size": 200192,
+          "sha256": "80f7d229202636d372428c90596f11a91545f07da77259f07153aaf225914a36"
+        },
+        {
+          "source": "plda-parameters.json",
+          "file": "voices/plda-parameters.json",
+          "size": 89416,
+          "sha256": "38ee28d4269c076cef254ee760bbd811f0738a92e0f01f9699ad372828c5de8f"
+        },
+        {
           "source": "NOTICE.md",
           "file": "voices/NOTICE.md",
           "size": 4247,

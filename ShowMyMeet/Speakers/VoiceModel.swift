@@ -6,8 +6,8 @@ import Foundation
 protocol VoiceAnalyzing: Sendable {
     /// For each window: whether each of up to three voices speaks in each frame.
     func activity(in windows: [[Float]]) async throws -> [VoiceActivity]
-    /// The print of the voice that speaks in the frames of `mask`.
-    func voicePrint(of window: [Float], mask: [Float]) async throws -> VoicePrint
+    /// The voice that speaks in the frames of `mask`.
+    func voice(in window: [Float], mask: [Float]) async throws -> HeardVoice
 }
 
 /// Up to three voices in one window, frame by frame. The voices have no names: voice 0 of the next window may be
@@ -58,8 +58,17 @@ struct VoicePrint: Sendable, Equatable {
     }
 }
 
+/// What the models make of one voice in one window.
+struct HeardVoice: Sendable {
+    /// To recognize the voice in other meetings.
+    let print: VoicePrint
+    /// To tell the voices of one meeting apart.
+    let traits: VoiceTraits
+}
+
 enum VoiceModelError: Error {
     case unexpectedOutput(String)
+    case unreadableParameters
 }
 
 /// The pyannote Community-1 models in Core ML, converted by FluidInference (THIRD_PARTY_NOTICES.md). An actor, because
@@ -74,12 +83,15 @@ actor VoiceModel: VoiceAnalyzing {
         let segmentation: MLModel
         let spectrum: MLModel
         let embedding: MLModel
+        let traits: MLModel
+        let spread: [Float]
     }
 
     private let folder: URL
     private var loaded: Models?
 
-    /// - Parameter folder: holds `Segmentation`, `FBank` and `Embedding.mlmodelc`. They are loaded when first needed.
+    /// - Parameter folder: holds `Segmentation`, `FBank`, `Embedding`, `PldaRho.mlmodelc` and `plda-parameters.json`.
+    ///   They are loaded when first needed.
     init(folder: URL) {
         self.folder = folder
     }
@@ -87,7 +99,7 @@ actor VoiceModel: VoiceAnalyzing {
     /// nil when the app was built without the models (`make model`).
     init?(bundle: Bundle) {
         guard let folder = bundle.resourceURL?.appending(path: "SpeechModel/voices", directoryHint: .isDirectory),
-            FileManager.default.fileExists(atPath: folder.appending(path: "Embedding.mlmodelc").path)
+            FileManager.default.fileExists(atPath: folder.appending(path: "PldaRho.mlmodelc").path)
         else {
             return nil
         }
@@ -101,14 +113,18 @@ actor VoiceModel: VoiceAnalyzing {
         let models = Models(
             segmentation: try await Self.load("Segmentation", in: folder),
             spectrum: try await Self.load("FBank", in: folder),
-            embedding: try await Self.load("Embedding", in: folder))
+            embedding: try await Self.load("Embedding", in: folder),
+            traits: try await Self.load("PldaRho", in: folder, units: .cpuOnly),
+            spread: try VoiceTraits.spread(at: folder.appending(path: "plda-parameters.json")))
         loaded = models
         return models
     }
 
-    private static func load(_ name: String, in folder: URL) async throws -> MLModel {
+    private static func load(
+        _ name: String, in folder: URL, units: MLComputeUnits = .all
+    ) async throws -> MLModel {
         let configuration = MLModelConfiguration()
-        configuration.computeUnits = .all
+        configuration.computeUnits = units
         return try await MLModel.load(
             contentsOf: folder.appending(path: "\(name).mlmodelc"), configuration: configuration)
     }
@@ -158,12 +174,12 @@ actor VoiceModel: VoiceAnalyzing {
         }
     }
 
-    func voicePrint(of window: [Float], mask: [Float]) async throws -> VoicePrint {
-        try Self.voicePrint(window, mask, try await models())
+    func voice(in window: [Float], mask: [Float]) async throws -> HeardVoice {
+        try Self.voice(window, mask, try await models())
     }
 
     /// Not async: Core ML's async prediction would let two run on one model at once.
-    private static func voicePrint(_ window: [Float], _ mask: [Float], _ models: Models) throws -> VoicePrint {
+    private static func voice(_ window: [Float], _ mask: [Float], _ models: Models) throws -> HeardVoice {
         let sound = MLMultiArray(
             MLShapedArray(scalars: only(mask, of: window), shape: [1, 1, VoiceActivity.windowSamples]))
         let spectrum = try models.spectrum.prediction(from: MLDictionaryFeatureProvider(dictionary: ["audio": sound]))
@@ -178,12 +194,20 @@ actor VoiceModel: VoiceAnalyzing {
         let weights = MLMultiArray(MLShapedArray(repeating: 1, shape: [1, VoiceActivity.frames]))
         let output = try models.embedding.prediction(
             from: MLDictionaryFeatureProvider(dictionary: ["fbank_features": input, "weights": weights]))
-        guard let array = output.featureValue(for: "embedding")?.multiArrayValue,
-            let print = VoicePrint(MLShapedArray<Float>(converting: array).scalars)
-        else {
+        guard let array = output.featureValue(for: "embedding")?.multiArrayValue else {
             throw VoiceModelError.unexpectedOutput("embedding")
         }
-        return print
+        let embedding = MLShapedArray<Float>(converting: array).scalars
+        guard let print = VoicePrint(embedding) else {
+            throw VoiceModelError.unexpectedOutput("embedding")
+        }
+        let raw = MLMultiArray(MLShapedArray(scalars: embedding, shape: [1, embedding.count]))
+        let traits = try models.traits.prediction(from: MLDictionaryFeatureProvider(dictionary: ["embeddings": raw]))
+        guard let array = traits.featureValue(for: "rho")?.multiArrayValue, array.count == models.spread.count else {
+            throw VoiceModelError.unexpectedOutput("rho")
+        }
+        let values = MLShapedArray<Float>(converting: array).scalars
+        return HeardVoice(print: print, traits: VoiceTraits(values: values, spread: models.spread))
     }
 
     /// The sound of the frames in `mask`, repeated until it fills the window. The features are relative to the whole

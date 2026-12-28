@@ -19,6 +19,11 @@ final class FakeVoices: VoiceAnalyzing {
         return print
     }
 
+    /// Traits clear enough that even two remarks show whether they are one person's.
+    static func traits(_ values: [Int: Float]) -> VoiceTraits {
+        VoiceTraits(values: (0..<10).map { 30 * (values[$0] ?? 0) }, spread: [Float](repeating: 10, count: 10))
+    }
+
     private static func level(_ window: [Float], _ frame: Int) -> Int {
         let sample = (2 * frame + 1) * VoiceActivity.windowSamples / (2 * VoiceActivity.frames)
         return sample < window.count ? Int((window[sample] * 10).rounded()) : 0
@@ -45,8 +50,9 @@ final class FakeVoices: VoiceAnalyzing {
         }
     }
 
-    func voicePrint(of window: [Float], mask: [Float]) async throws -> VoicePrint {
-        Self.voice(mask.firstIndex(of: 1).map { Self.level(window, $0) } ?? 0)
+    func voice(in window: [Float], mask: [Float]) async throws -> HeardVoice {
+        let level = mask.firstIndex(of: 1).map { Self.level(window, $0) } ?? 0
+        return HeardVoice(print: Self.voice(level), traits: Self.traits([level: 1]))
     }
 }
 
