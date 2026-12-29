@@ -4,6 +4,7 @@ import UniformTypeIdentifiers
 /// Which language model sums meetings up: a file or a folder the owner points to, changed at any time.
 struct ModelSettings: View {
     let models: ModelChoice
+    let download: ModelDownload
     @State private var picks: Pick?
 
     private enum Pick {
@@ -69,6 +70,7 @@ struct ModelSettings: View {
             picks == .file
                 ? Text("Choose a model file in the GGUF format")
                 : Text("Choose the folder “.ollama” or one with GGUF files"))
+        DownloadSettings(download: download)
     }
 
     /// The owner's home folder. In the sandbox the usual ways name the app's container.

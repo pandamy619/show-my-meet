@@ -1,6 +1,28 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ of %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ из %2$@"
+          }
+        }
+      }
+    },
+    "%@ of %@ are here" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "скачано %1$@ из %2$@"
+          }
+        }
+      }
+    },
     "%@ of speech" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -307,6 +329,17 @@
         }
       }
     },
+    "Best in tests with real meetings. For Macs with 24 GB of memory and more" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Лучшая на настоящих встречах. Для Mac с памятью от 24 ГБ"
+          }
+        }
+      }
+    },
     "Calls are not noticed while the app is closed" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -439,6 +472,17 @@
         }
       }
     },
+    "Delete" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удалить"
+          }
+        }
+      }
+    },
     "Delete %@ of audio of the project “%@”?" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -446,6 +490,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Удалить %@ аудио проекта «%@»?"
+          }
+        }
+      }
+    },
+    "Delete %@?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удалить %@?"
           }
         }
       }
@@ -670,6 +725,39 @@
         }
       }
     },
+    "Download" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скачать"
+          }
+        }
+      }
+    },
+    "Download a model" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скачать модель"
+          }
+        }
+      }
+    },
+    "Downloaded" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скачано"
+          }
+        }
+      }
+    },
     "Due" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -703,6 +791,17 @@
         }
       }
     },
+    "Everything is here, comparing it with the checksum" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Всё скачано, сверяю контрольную сумму"
+          }
+        }
+      }
+    },
     "Export to Markdown…" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -725,6 +824,17 @@
         }
       }
     },
+    "From huggingface.co, where the makers of the model publish it. A separate process inside the app does it, the only one with a network; it knows nothing of your meetings." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "С сайта huggingface.co, где модель публикуют её авторы. Скачивает отдельный процесс внутри приложения: сеть есть только у него, и о ваших встречах он ничего не знает."
+          }
+        }
+      }
+    },
     "General" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -732,6 +842,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Общие"
+          }
+        }
+      }
+    },
+    "Go On" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Продолжить"
           }
         }
       }
@@ -1550,6 +1671,17 @@
         }
       }
     },
+    "Quick and small, but misses tasks. For Macs with less memory" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Быстрая и небольшая, но пропускает задачи. Для Mac, где памяти меньше"
+          }
+        }
+      }
+    },
     "Quit" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1927,6 +2059,17 @@
         }
       }
     },
+    "Stopped" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Остановлено"
+          }
+        }
+      }
+    },
     "Such an app can still be recorded by hand." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1934,6 +2077,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Записать такое приложение вручную всё равно можно."
+          }
+        }
+      }
+    },
+    "Summaries and tasks stay. The model can be downloaded again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Итоги и задачи останутся. Модель можно скачать снова."
           }
         }
       }
@@ -2081,6 +2235,39 @@
         }
       }
     },
+    "The connection broke off" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Связь прервалась"
+          }
+        }
+      }
+    },
+    "The download broke off" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Загрузка прервалась"
+          }
+        }
+      }
+    },
+    "The file came damaged and was deleted. Start again" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Файл пришёл повреждённым и удалён. Начните заново"
+          }
+        }
+      }
+    },
     "The icon in the menu bar stays visible" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2154,6 +2341,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Проект забудет и голос, который запомнил здесь."
+          }
+        }
+      }
+    },
+    "The server does not give the file" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сервер не отдаёт файл"
           }
         }
       }
@@ -2281,6 +2479,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Итога нет"
+          }
+        }
+      }
+    },
+    "There is not enough room on the disk" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На диске не хватает места"
           }
         }
       }
@@ -2604,6 +2813,17 @@
         }
       }
     },
+    "about %@ left" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "осталось примерно %@"
+          }
+        }
+      }
+    },
     "allowed" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2622,6 +2842,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "спросит при первой записи"
+          }
+        }
+      }
+    },
+    "in use" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "используется"
           }
         }
       }

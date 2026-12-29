@@ -1,4 +1,4 @@
-SOURCES := ShowMyMeet ShowMyMeetTests
+SOURCES := ShowMyMeet DownloadShared ModelDownloader ShowMyMeetTests
 
 .PHONY: engine model speech-model lint format test security security-selftest build-release
 

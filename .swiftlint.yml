@@ -1,5 +1,7 @@
 included:
   - ShowMyMeet
+  - DownloadShared
+  - ModelDownloader
   - ShowMyMeetTests
 
 disabled_rules:
@@ -29,6 +31,9 @@ identifier_name:
 custom_rules:
   no_network_api:
     name: "No network access"
+    # The network process, and the test that plays the server for it. scripts/check_security.py (SOURCE_EXCEPTIONS)
+    # allows them only the words they need.
+    excluded: '(^|/)(ModelDownloader/.*|ShowMyMeetTests/Download/DownloadTests)\.swift$'
     regex: '\b(URLSession|URLRequest|NSURLConnection|NWConnection|NWListener|NWPathMonitor|NWBrowser|CFSocket|CFStream|WKWebView|SFSafariViewController|getaddrinfo)\b|import\s+(Network|WebKit|SafariServices|CFNetwork)\b'
     message: "The app must not access the network."
     severity: error
@@ -39,7 +44,8 @@ custom_rules:
     name: "No hand-off to other apps or processes"
     # The one exception (SECURITY.md): this file opens System Settings at Privacy & Security -> Accessibility.
     # scripts/check_security.py (SETTINGS_PANE_FILE) checks it instead: fixed System Settings addresses only.
-    excluded: '(^|/)ShowMyMeet/Settings/SystemSettingsPane\.swift$'
+    # The app's side and the other side of the connection to its own network process are in SOURCE_EXCEPTIONS there.
+    excluded: '(^|/)(ShowMyMeet/Settings/SystemSettingsPane|ShowMyMeet/Download/DownloadConnection|ModelDownloader/.*)\.swift$'
     # Names in comments and string literals are not code.
     excluded_match_kinds:
       - comment

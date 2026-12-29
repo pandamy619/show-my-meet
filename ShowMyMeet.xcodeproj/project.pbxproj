@@ -25,6 +25,65 @@
 			path = LanguageEngine/llama.xcframework;
 			sourceTree = "<group>";
 		};
+		BB000000000000000000010A = {
+			isa = PBXBuildFile;
+			fileRef = BB0000000000000000000102;
+			settings = {
+				ATTRIBUTES = (
+					RemoveHeadersOnCopy,
+				);
+			};
+		};
+		BB000000000000000000010C = {
+			isa = PBXContainerItemProxy;
+			containerPortal = BB0000000000000000000001;
+			proxyType = 1;
+			remoteGlobalIDString = BB0000000000000000000101;
+			remoteInfo = ModelDownloader;
+		};
+		BB0000000000000000000109 = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(CONTENTS_FOLDER_PATH)/XPCServices";
+			dstSubfolderSpec = 16;
+			files = (
+				BB000000000000000000010A,
+			);
+			name = "Embed XPC Services";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BB0000000000000000000102 = {
+			isa = PBXFileReference;
+			explicitFileType = "wrapper.xpc-service";
+			includeInIndex = 0;
+			path = ModelDownloader.xpc;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		BB000000000000000000010F = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.plist.entitlements;
+			path = ModelDownloader.entitlements;
+			sourceTree = "<group>";
+		};
+		BB0000000000000000000110 = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.plist.xml;
+			path = "ModelDownloader-Info.plist";
+			sourceTree = "<group>";
+		};
+		BB000000000000000000010D = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = DownloadShared;
+			sourceTree = "<group>";
+		};
+		BB000000000000000000010E = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				BB0000000000000000000111,
+			);
+			path = ModelDownloader;
+			sourceTree = "<group>";
+		};
 		BB0000000000000000000018 = {
 			isa = PBXContainerItemProxy;
 			containerPortal = BB0000000000000000000001;
@@ -80,6 +139,13 @@
 			path = ShowMyMeetTests;
 			sourceTree = "<group>";
 		};
+		BB0000000000000000000111 = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Download.swift,
+			);
+			target = BB0000000000000000000007;
+		};
 		BB000000000000000000001B = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -103,6 +169,8 @@
 				BB000000000000000000000C,
 				BB000000000000000000000D,
 				BB000000000000000000000E,
+				BB000000000000000000010D,
+				BB000000000000000000010E,
 				BB0000000000000000000003,
 			);
 			sourceTree = "<group>";
@@ -112,6 +180,7 @@
 			children = (
 				BB0000000000000000000004,
 				BB0000000000000000000005,
+				BB0000000000000000000102,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -123,6 +192,8 @@
 				BB0000000000000000000009,
 				BB000000000000000000000A,
 				BB000000000000000000000B,
+				BB000000000000000000010F,
+				BB0000000000000000000110,
 			);
 			path = Config;
 			sourceTree = "<group>";
@@ -134,13 +205,16 @@
 				BB000000000000000000001A,
 				BB000000000000000000001B,
 				BB000000000000000000001C,
+				BB0000000000000000000109,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				BB000000000000000000010B,
 			);
 			fileSystemSynchronizedGroups = (
 				BB000000000000000000000D,
+				BB000000000000000000010D,
 			);
 			name = ShowMyMeet;
 			packageProductDependencies = (
@@ -148,6 +222,29 @@
 			productName = ShowMyMeet;
 			productReference = BB0000000000000000000004;
 			productType = "com.apple.product-type.application";
+		};
+		BB0000000000000000000101 = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = BB0000000000000000000106;
+			buildPhases = (
+				BB0000000000000000000103,
+				BB0000000000000000000104,
+				BB0000000000000000000105,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				BB000000000000000000010D,
+				BB000000000000000000010E,
+			);
+			name = ModelDownloader;
+			packageProductDependencies = (
+			);
+			productName = ModelDownloader;
+			productReference = BB0000000000000000000102;
+			productType = "com.apple.product-type.xpc-service";
 		};
 		BB0000000000000000000007 = {
 			isa = PBXNativeTarget;
@@ -204,6 +301,7 @@
 			targets = (
 				BB0000000000000000000006,
 				BB0000000000000000000007,
+				BB0000000000000000000101,
 			);
 		};
 		BB000000000000000000001C = {
@@ -366,6 +464,69 @@
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/ShowMyMeet.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/ShowMyMeet";
 			};
 			name = Release;
+		};
+		BB0000000000000000000103 = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BB0000000000000000000104 = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BB0000000000000000000105 = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BB000000000000000000010B = {
+			isa = PBXTargetDependency;
+			target = BB0000000000000000000101;
+			targetProxy = BB000000000000000000010C;
+		};
+		BB0000000000000000000107 = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Config/ModelDownloader.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/ModelDownloader-Info.plist";
+				PRODUCT_BUNDLE_IDENTIFIER = com.pandamy619.ShowMyMeet.debug.ModelDownloader;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
+		BB0000000000000000000108 = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Config/ModelDownloader.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/ModelDownloader-Info.plist";
+				PRODUCT_BUNDLE_IDENTIFIER = com.pandamy619.ShowMyMeet.ModelDownloader;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+			};
+			name = Release;
+		};
+		BB0000000000000000000106 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BB0000000000000000000107,
+				BB0000000000000000000108,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
 		};
 		BB0000000000000000000011 = {
 			isa = XCConfigurationList;

@@ -4,7 +4,8 @@
 
 This describes what the code does today.
 
-- **Nothing leaves your Mac.** The app is sandboxed without network access, so macOS blocks any connection it tries to make. There is no analytics, no crash reporting, no account and no automatic update.
+- **Nothing of your meetings leaves your Mac.** The app is sandboxed without network access, so macOS blocks any connection it tries to make. There is no analytics, no crash reporting, no account and no automatic update.
+- **The one use of the network.** If you press “Download” for a language model in Settings, a separate process inside the app fetches that file from huggingface.co. It has a sandbox of its own and cannot read meetings or any other file. The site sees what every download shows: your IP address, the name of the app and the file. If you never press it, the process never starts.
 - **What is recorded.** The sound of the app you are having a call in, and your microphone, in two files. Sound of other apps is not recorded. In a browser all of its tabs are recorded together, because macOS does not tell them apart.
 - **Text.** Speech is turned into text on this Mac by a model inside the app. The transcript is kept with the meeting and deleted with it.
 - **Voices.** To tell speakers apart, the app turns each voice into a set of numbers on this Mac. They are kept with the meeting and deleted with it. A project recognizes a voice in other meetings only after you gave the speaker a name and left “Recognize this voice” on. You can delete one voice or all of them in the project's settings; their numbers are then deleted from its meetings too.

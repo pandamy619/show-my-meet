@@ -23,17 +23,15 @@ In early development, with nothing to download yet. What the code does today:
 - Has a volume slider for every running call. It changes only what you hear, not the recording.
 - Turns speech into text while people speak, on the Mac itself, in Russian and English.
 - Tells the speakers on the other side apart. Give one a name, and the project recognizes the voice in its next meetings.
-
-It makes no summaries yet.
+- Sums a meeting up after it ends: the gist, decisions, open questions and tasks, each with the line it comes from. Tasks are collected by project, and everything can be exported to Markdown. This needs a language model: choose one you have, for example from Ollama, or download one in Settings.
 
 Build it with Xcode 27 or later: run `make engine` once to build the language engine (needs CMake and Python 3.12), and `make speech-model model` to get the speech and voice models (255 MB; converting the speech model downloads 1.3 GB), then open `ShowMyMeet.xcodeproj` and run. Requires macOS 15 or later.
 
 ## Planned
 
-- Summaries, decisions and tasks after a meeting.
 - Notice a question addressed to you and suggest an answer from the project's documents and past meetings.
 
-The app has no network access: macOS blocks any connection it tries to make. See [PRIVACY.md](PRIVACY.md). Planned: an optional cloud language model, off by default, that receives text only, never audio.
+The app has no network access: macOS blocks any connection it tries to make. Only a separate process, which cannot see your meetings, can download a language model when you press the button. See [PRIVACY.md](PRIVACY.md). Planned: an optional cloud language model, off by default, that receives text only, never audio.
 
 ## Family
 

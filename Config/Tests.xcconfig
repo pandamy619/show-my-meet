@@ -2,3 +2,6 @@
 // inside the app, which is sandboxed and hardened.
 ENABLE_APP_SANDBOX = NO
 ENABLE_HARDENED_RUNTIME = NO
+
+// The tests build the network process's download as well (ModelDownloader/Download.swift).
+SWIFT_ACTIVE_COMPILATION_CONDITIONS = $(inherited) TESTS

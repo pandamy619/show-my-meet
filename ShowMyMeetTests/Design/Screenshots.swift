@@ -49,6 +49,7 @@ struct Screenshots {
         let player: VoicePlayer
         let settings: AppSettings
         let models: ModelChoice
+        let download: ModelDownload
         let store: LibraryStore
         let files: RecordingFiles
 
@@ -96,9 +97,21 @@ struct Screenshots {
         return models
     }
 
+    /// One model stopped on the way.
+    private static func download(_ models: ModelChoice, in folder: URL) throws -> ModelDownload {
+        let folder = folder.appending(path: "Downloads")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let part = folder.appending(path: "\(CatalogueModel.all[0].file).part")
+        try Data().write(to: part)
+        let handle = try FileHandle(forWritingTo: part)
+        try handle.truncate(atOffset: 3_200_000_000)
+        try handle.close()
+        return ModelDownload(folder: folder, models: models)
+    }
+
     @Test func screens() async throws {
         let temporary = try TemporaryLibrary()
-        let store = temporary.store
+        let (store, world) = (temporary.store, World())
         let files = RecordingFiles(root: temporary.folder.appending(path: "Meetings"))
         let settings = AppSettings(defaults: try #require(UserDefaults(suiteName: temporary.folder.path)))
         settings.ignoredApps = ["FaceTime", "Discord"].map { SourceApp(bundleID: $0, name: $0) }
@@ -107,7 +120,6 @@ struct Screenshots {
         let transcripts = TranscriptionCenter(recognizer: nil, store: store, files: files)
         let zoom = SourceApp(bundleID: "us.zoom.xos", name: "Zoom")
         let calls = [zoom, .telegram].map { AudioApp.fake($0, microphone: true, sound: true) }
-        let world = World()
         let speakers = SpeakerCenter(model: nil, store: store, files: files, transcripts: transcripts)
         let recorder = RecordingCoordinator(
             services: RecordingCoordinator.Services(
@@ -144,7 +156,8 @@ struct Screenshots {
         let screens = Screens(
             recorder: recorder, library: library, transcripts: transcripts, speakers: speakers,
             summaries: SummaryCenter(store: store, models: models), player: VoicePlayer(files: files),
-            settings: settings, models: models, store: store, files: files)
+            settings: settings, models: models,
+            download: try Self.download(models, in: temporary.folder), store: store, files: files)
         try await savePages(screens, meeting: meeting, projects: [project, empty])
         try await saveSpeakers(screens)
         try await savePanels(screens, project: project)
@@ -231,7 +244,8 @@ struct Screenshots {
         for tab in SettingsWindow.Tab.allCases {
             try await save(
                 SettingsWindow(
-                    recorder: recorder, library: library, settings: settings, models: on.models, tab: tab),
+                    recorder: recorder, library: library, settings: settings, models: on.models,
+                    download: on.download, tab: tab),
                 "settings-\(tab)",
                 width: 860, height: 620)
         }

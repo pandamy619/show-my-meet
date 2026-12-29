@@ -36,7 +36,7 @@ struct ShowMyMeetApp: App {
             if let container = delegate.container {
                 SettingsWindow(
                     recorder: container.recorder, library: container.library, settings: container.settings,
-                    models: container.models)
+                    models: container.models, download: container.download)
             }
         }
     }

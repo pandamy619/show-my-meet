@@ -9,6 +9,7 @@ struct SettingsWindow: View {
     let library: LibraryModel
     let settings: AppSettings
     let models: ModelChoice
+    let download: ModelDownload
     @State var tab = Tab.general
 
     var body: some View {
@@ -36,7 +37,7 @@ struct SettingsWindow: View {
                     switch tab {
                     case .general: GeneralSettings(library: library, settings: settings) { tab = .status }
                     case .apps: AppsSettings(recorder: recorder, library: library, settings: settings)
-                    case .model: ModelSettings(models: models)
+                    case .model: ModelSettings(models: models, download: download)
                     case .status: StatusSettings(library: library)
                     }
                 }

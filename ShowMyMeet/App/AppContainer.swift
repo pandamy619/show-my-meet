@@ -8,6 +8,7 @@ final class AppContainer {
     let recorder: RecordingCoordinator
     let settings = AppSettings(defaults: .standard)
     let models = ModelChoice(defaults: .standard)
+    let download: ModelDownload
     let transcripts: TranscriptionCenter
     let speakers: SpeakerCenter
     let summaries: SummaryCenter
@@ -21,6 +22,7 @@ final class AppContainer {
         let store = LibraryStore(
             modelContainer: try LibraryStore.makeContainer(at: folder.appending(path: "Library.store")))
         let files = RecordingFiles(root: folder.appending(path: "Meetings", directoryHint: .isDirectory))
+        download = ModelDownload(folder: folder.appending(path: "Models", directoryHint: .isDirectory), models: models)
         let microphone = MicrophoneRouter(source: Microphone())
         let library = LibraryModel(store: store, files: files)
         let transcripts = TranscriptionCenter(

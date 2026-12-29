@@ -20,6 +20,7 @@
 - Sums a meeting up after it ends: the gist, decisions, open questions and tasks, each with the line it comes from. It never runs while a call is recorded, long meetings are read in parts, and a summary can be made again.
 - Tasks can be changed, closed and dismissed, and every project has a list of the tasks of all its meetings. A new summary leaves the tasks you touched alone.
 - Exports a meeting or the tasks of a project to Markdown.
+- Downloads a language model with a button in Settings, stops and goes on where it stopped, and checks the file. Only a separate process has the network for this; the app has none.
 
 ### Fixed
 

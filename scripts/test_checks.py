@@ -19,7 +19,7 @@ sys.dont_write_bytecode = True
 import check_privacy_manifest  # noqa: E402
 import check_security  # noqa: E402
 
-COPIED = ["Config", "ShowMyMeet", "ShowMyMeetTests", "ShowMyMeet.xcodeproj"]
+COPIED = ["Config", "ShowMyMeet", "DownloadShared", "ModelDownloader", "ShowMyMeetTests", "ShowMyMeet.xcodeproj"]
 ENTITLEMENTS = "Config/ShowMyMeet.entitlements"
 SOURCE = "ShowMyMeet/Capture/Added.swift"
 
@@ -81,6 +81,35 @@ class CheckTests(unittest.TestCase):
                 self.replace("Config/Shared.xcconfig", old, new)
                 self.assertError(new.split(" ")[0])
                 self.replace("Config/Shared.xcconfig", new, old)
+
+    def test_only_the_network_process_has_the_network(self):
+        service = "Config/ModelDownloader.entitlements"
+        project = "ShowMyMeet.xcodeproj/project.pbxproj"
+        for key in ("com.apple.security.network.server", "com.apple.security.files.user-selected.read-write",
+                    "com.apple.security.device.audio-input"):
+            with self.subTest(key):
+                added = "<dict><key>%s</key><true/>" % key
+                self.replace(service, "<dict>", added)
+                self.assertError(key)
+                self.replace(service, added, "<dict>")
+        self.assertEqual(self.errors(), [])
+        self.replace(project, "ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;", "ENABLE_OUTGOING_NETWORK_CONNECTIONS = NO;")
+        self.assertError("ENABLE_OUTGOING_NETWORK_CONNECTIONS must be YES")
+        self.replace(project, "ENABLE_OUTGOING_NETWORK_CONNECTIONS = NO;", "")
+        self.replace(project, "CODE_SIGN_ENTITLEMENTS = Config/ShowMyMeet.entitlements",
+                     "CODE_SIGN_ENTITLEMENTS = %s" % service)
+        self.assertError("target ShowMyMeet (Release) CODE_SIGN_ENTITLEMENTS: entitlement com.apple.security.network")
+
+    def test_the_network_process_does_only_its_work(self):
+        connection = "ShowMyMeet/Download/DownloadConnection.swift"
+        for path, code in (("ModelDownloader/Added.swift", "let task = URLSession.shared"),
+                           ("DownloadShared/Added.swift", "let request = URLRequest(url: url)"),
+                           ("ModelDownloader/Download.swift", "let socket = CFSocket()"),
+                           (connection, "let task = URLSession.shared"),
+                           (connection, "let other = NSXPCConnection(machServiceName: name)")):
+            with self.subTest(code):
+                self.add_source(code + "\n", path)
+                self.assertError(path)
 
     def test_ways_out_of_the_app(self):
         for code in ("let task = URLSession.shared", "import Network", "let link = NSXPCConnection(serviceName: name)",

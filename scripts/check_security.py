@@ -75,6 +75,28 @@ APP_ENTITLEMENT_ALLOWLIST: Dict[str, object] = {
     "com.apple.security.files.bookmarks.app-scope": True,
 }
 
+# The network process, the only code with access to the network, and the one entitlements file it signs with. It has the
+# sandbox and this, and nothing else: no files, no microphone. NETWORK_SETTING must agree with the file.
+NETWORK_TARGET = "ModelDownloader"
+NETWORK_ENTITLEMENTS_FILE = "Config/ModelDownloader.entitlements"
+NETWORK_ENTITLEMENT_ALLOWLIST: Dict[str, object] = {
+    "com.apple.security.network.client": True,
+}
+NETWORK_SETTING = "ENABLE_OUTGOING_NETWORK_CONNECTIONS"
+# Where it lies in the built app. The app's own code is checked for networking symbols, this is not.
+NETWORK_SERVICE = "Contents/XPCServices/ModelDownloader.xpc"
+
+# What SOURCE_PATTERNS forbids, but these files may use: the network process has the network and answers the app, and
+# one file of the app asks it. Only the exact words listed, and only there. The interface between the two
+# (DownloadShared/ModelDownloading.swift) carries the name of a model, a file to write to and a number of bytes.
+SOURCE_EXCEPTIONS: Dict[str, Tuple[str, ...]] = {
+    "ModelDownloader/Download.swift": ("URLSession", "URLRequest"),
+    "ModelDownloader/DownloadService.swift": ("NSXPCConnection",),
+    "ModelDownloader/main.swift": ("NSXPCConnection",),
+    "ShowMyMeet/Download/DownloadConnection.swift": ("NSXPCConnection",),
+    "ShowMyMeetTests/Download/DownloadTests.swift": ("URLRequest",),
+}
+
 # Build settings that grant file or resource access (ENABLE_*_ACCESS*, ENABLE_USER_SELECTED_FILES)
 # and the value they may have in every target. Empty: no target needs such access.
 ACCESS_SETTING_ALLOWLIST: Dict[str, str] = {}
@@ -156,6 +178,7 @@ LIBRARY_PRODUCT_TYPES = {
     "com.apple.product-type.library.static",
     "com.apple.product-type.library.dynamic",
 }
+XPC_PRODUCT_TYPE = "com.apple.product-type.xpc-service"
 APPLICATION_PRODUCT_TYPE = "com.apple.product-type.application"
 # Configurations in which Xcode itself may resolve ENABLE_HARDENED_RUNTIME to NO even though the
 # project file sets YES. Observed with Xcode 26: `xcodebuild -showBuildSettings` for Debug reports
@@ -190,6 +213,8 @@ SOURCE_PATTERNS: List[Tuple[str, str]] = [
      r"|NSInvocation)" + _E + r"|(?<![A-Za-z0-9_#])Selector\s*\(", "dynamic lookup"),
     (_B + r"Link\s*\(", "SwiftUI Link"),
     (_B + r"(Process\s*\(|Process\s*\.\s*run|NSTask|NSAppleScript|posix_spawn|system\s*\()", "process execution"),
+    # An XPC service of someone else. The app's own are named with `serviceName:`.
+    (_B + r"(machServiceName|listenerEndpoint)" + _E, "connection to another app's service"),
     # Loading from a URL (may be remote): Data(contentsOf:), String(contentsOf:), contentsOf: URL(...).
     (r"(?<![A-Za-z0-9_.])[A-Z][A-Za-z0-9_]*\s*\(\s*contentsOf\s*:", "initializer reading contentsOf: a URL"),
     (r"\.init\s*\(\s*contentsOf\s*:|contentsOf\s*:\s*URL" + _E, "reading contentsOf: a URL"),
@@ -201,11 +226,18 @@ SKIP_DIRS = {".git", "spike", "build", ".build", "DerivedData"}
 # ------------------------------------------------------------------ entitlements
 
 
-def check_entitlements(ents: object, where: str, require_sandbox: bool, is_app: bool = False) -> List[str]:
-    """Compare an entitlement dictionary against the exact allowlist; is_app adds APP_ENTITLEMENT_ALLOWLIST."""
+def check_entitlements(
+    ents: object, where: str, require_sandbox: bool, is_app: bool = False, is_network: bool = False
+) -> List[str]:
+    """Compare an entitlement dictionary against the exact allowlist; is_app adds APP_ENTITLEMENT_ALLOWLIST, is_network
+    NETWORK_ENTITLEMENT_ALLOWLIST."""
     if not isinstance(ents, dict):
         return ["%s: entitlements are not a dictionary" % where]
-    allowed = dict(ENTITLEMENT_ALLOWLIST, **APP_ENTITLEMENT_ALLOWLIST) if is_app else ENTITLEMENT_ALLOWLIST
+    allowed = dict(ENTITLEMENT_ALLOWLIST)
+    if is_app:
+        allowed.update(APP_ENTITLEMENT_ALLOWLIST)
+    if is_network:
+        allowed.update(NETWORK_ENTITLEMENT_ALLOWLIST)
     errors = []
     for key in sorted(ents):
         value = ents[key]
@@ -235,15 +267,19 @@ def read_entitlements_file(path: str, where: str) -> Tuple[Optional[object], Lis
         return None, ["%s: cannot read entitlements file %s (%s)" % (where, path, error)]
 
 
-def check_entitlements_file(path: str, where: str, is_app: bool = False) -> List[str]:
+def check_entitlements_file(path: str, where: str, is_app: bool = False, is_network: bool = False) -> List[str]:
     ents, errors = read_entitlements_file(path, where)
     if errors:
         return errors
-    return check_entitlements(ents, where, require_sandbox=False, is_app=is_app)
+    return check_entitlements(ents, where, require_sandbox=False, is_app=is_app, is_network=is_network)
 
 
 def _is_app_entitlements_file(root: str, path: str) -> bool:
-    return os.path.normpath(os.path.abspath(path)) == os.path.normpath(os.path.join(root, APP_ENTITLEMENTS_FILE))
+    return _is_file(root, path, APP_ENTITLEMENTS_FILE)
+
+
+def _is_file(root: str, path: str, name: str) -> bool:
+    return os.path.normpath(os.path.abspath(path)) == os.path.normpath(os.path.join(root, name))
 
 
 # ------------------------------------------------------------------ project.pbxproj
@@ -493,6 +529,7 @@ def check_target_settings(
         return by_key.get(key, [])
 
     is_app = target == APP_TARGET and product_type == APPLICATION_PRODUCT_TYPE
+    is_network = target == NETWORK_TARGET and product_type == XPC_PRODUCT_TYPE
     errors = []
     sandboxed = product_type not in LIBRARY_PRODUCT_TYPES
     if sandboxed:
@@ -505,7 +542,10 @@ def check_target_settings(
     for key in ("ENABLE_INCOMING_NETWORK_CONNECTIONS", "ENABLE_OUTGOING_NETWORK_CONNECTIONS"):
         if any("$" in value for value in values(key)):
             errors.append("%s: %s uses a build setting variable, which this checker does not resolve" % (where, key))
-        if any(value == "YES" for value in values(key)):
+        if is_network and key == NETWORK_SETTING:
+            if not values(key) or any(value != "YES" for value in values(key)):
+                errors.append("%s: %s must be YES, as its entitlements say" % (where, key))
+        elif any(value == "YES" for value in values(key)):
             errors.append("%s: %s must not be YES" % (where, key))
         if product_type == APPLICATION_PRODUCT_TYPE and (
             not values(key) or any(value != "NO" for value in values(key))
@@ -526,11 +566,13 @@ def check_target_settings(
             errors.append("%s: OTHER_CODE_SIGN_FLAGS must not pass --entitlements" % where)
     for value in values("CODE_SIGN_ENTITLEMENTS"):
         if value:
-            errors.extend(_check_entitlements_setting(root, where, value, values if is_app else None))
+            errors.extend(_check_entitlements_setting(root, where, value, values if is_app else None, is_network))
     return errors
 
 
-def _check_entitlements_setting(root: str, where: str, value: str, app_values=None) -> List[str]:
+def _check_entitlements_setting(
+    root: str, where: str, value: str, app_values=None, is_network: bool = False
+) -> List[str]:
     """Check the file CODE_SIGN_ENTITLEMENTS names. app_values (the settings' values) is given for the app target:
     then the file must agree with the app's access settings, and it may carry APP_ENTITLEMENT_ALLOWLIST if it is
     APP_ENTITLEMENTS_FILE."""
@@ -544,7 +586,8 @@ def _check_entitlements_setting(root: str, where: str, value: str, app_values=No
     ents, errors = read_entitlements_file(path, where_file)
     if errors:
         return errors
-    errors = check_entitlements(ents, where_file, require_sandbox=False, is_app=is_app)
+    is_network = is_network and _is_file(root, path, NETWORK_ENTITLEMENTS_FILE)
+    errors = check_entitlements(ents, where_file, require_sandbox=False, is_app=is_app, is_network=is_network)
     if app_values is not None and isinstance(ents, dict):
         errors.extend(_check_access_settings_agree(where, ents, app_values))
     return errors
@@ -725,7 +768,9 @@ def check_entitlement_files(root: str) -> List[str]:
     for path in _walk(root):
         if path.endswith(".entitlements"):
             where = os.path.relpath(path, root)
-            errors.extend(check_entitlements_file(path, where, is_app=_is_app_entitlements_file(root, path)))
+            errors.extend(check_entitlements_file(
+                path, where, is_app=_is_app_entitlements_file(root, path),
+                is_network=_is_file(root, path, NETWORK_ENTITLEMENTS_FILE)))
     return errors
 
 
@@ -756,7 +801,9 @@ def check_sources(root: str) -> List[str]:
             errors.extend(check_debug_only_strings(code, where))
         found: List[Tuple[int, str]] = []
         for regex, label in compiled:
-            found.extend((match.start(), label) for match in regex.finditer(bare))
+            allowed_here = SOURCE_EXCEPTIONS.get(where, ())
+            found.extend((match.start(), label) for match in regex.finditer(bare)
+                         if match.group(0) not in allowed_here)
         if not is_pane:
             found.extend(check_workspace_and_open_calls(bare))
         lines = text.split("\n")  # the same line breaks as the line numbers
@@ -1060,12 +1107,17 @@ def check_signed_app(app: str) -> List[str]:
                     "%s: libraries and frameworks must not carry entitlements, found %s" % (where, sorted(ents))
                 )
             continue
-        errors.extend(check_entitlements(ents, where, require_sandbox=True, is_app=kind == "app"))
+        errors.extend(check_entitlements(
+            ents, where, require_sandbox=True, is_app=kind == "app", is_network=_is_network_service(app, path)))
         if not _has_hardened_runtime(path):
             errors.append("%s: hardened runtime flag is not set" % where)
     errors.extend(check_app_has_no_debug_only_strings(app))
     errors.extend(check_app_links_no_network(app))
     return errors
+
+
+def _is_network_service(app: str, path: str) -> bool:
+    return os.path.realpath(path) == os.path.realpath(os.path.join(app, NETWORK_SERVICE))
 
 
 def _mach_o_files(app: str) -> List[str]:
@@ -1084,7 +1136,8 @@ def _mach_o_files(app: str) -> List[str]:
 
 
 def check_app_links_no_network(app: str) -> List[str]:
-    """No Mach-O file in the app links a networking framework or references a networking symbol."""
+    """No Mach-O file in the app but the network process links a networking framework or references a networking symbol,
+    and none at all starts a process or loads a library."""
     for tool in ("otool", "nm"):
         if shutil.which(tool) is None:
             return ["%s not found; the app's linked libraries and symbols can only be checked on macOS" % tool]
@@ -1092,18 +1145,20 @@ def check_app_links_no_network(app: str) -> List[str]:
     top = os.path.dirname(os.path.abspath(app))
     for path in _mach_o_files(app):
         where = os.path.relpath(path, top)
+        service = os.path.realpath(os.path.join(app, NETWORK_SERVICE)) + os.sep
+        has_network = os.path.realpath(path).startswith(service)
         links = subprocess.run(["otool", "-L", path], capture_output=True, timeout=300)
         if links.returncode != 0:
             errors.append("%s: otool -L failed: %s" % (where, links.stderr.decode(errors="replace").strip()))
         for line in links.stdout.decode(errors="replace").splitlines()[1:]:
             library = line.strip().split(" (")[0]
-            if any(library.endswith(name) or ("/" + name + "/") in library for name in FORBIDDEN_LINKED_LIBRARIES):
+            if not has_network and any(library.endswith(name) or ("/" + name + "/") in library for name in FORBIDDEN_LINKED_LIBRARIES):
                 errors.append("%s: links %s" % (where, library))
         symbols = subprocess.run(["nm", "-u", path], capture_output=True, timeout=300)
         if symbols.returncode != 0:
             errors.append("%s: nm -u failed: %s" % (where, symbols.stderr.decode(errors="replace").strip()))
         for symbol in symbols.stdout.decode(errors="replace").split():
-            if FORBIDDEN_SYMBOLS.search(symbol):
+            if not has_network and FORBIDDEN_SYMBOLS.search(symbol):
                 errors.append("%s: references the networking symbol %s" % (where, symbol))
             if FORBIDDEN_PROCESS_SYMBOLS.search(symbol):
                 errors.append("%s: references %s, which starts a process or loads a library" % (where, symbol))

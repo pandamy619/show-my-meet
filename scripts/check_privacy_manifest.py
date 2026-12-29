@@ -53,7 +53,9 @@ PROJECT = check_security.PROJECT
 MANIFEST = "PrivacyInfo.xcprivacy"
 APPLICATION = "com.apple.product-type.application"
 APP_EXTENSION = "com.apple.product-type.app-extension"
-SHIPPED_PRODUCT_TYPES = {APPLICATION, APP_EXTENSION}
+# Without a manifest: it uses none of these APIs, and check_repository fails when that changes.
+XPC_SERVICE = "com.apple.product-type.xpc-service"
+SHIPPED_PRODUCT_TYPES = {APPLICATION, APP_EXTENSION, XPC_SERVICE}
 # Folders copied into the app as they are, listed in the project one by one. They hold data, no code:
 # check_security.py looks for executables in all of the app.
 RESOURCE_FOLDERS = {"SpeechModel"}
