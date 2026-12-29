@@ -28,11 +28,16 @@ final class VoicePlayer {
     /// The speaker or voice that is heard now.
     private(set) var playing: UUID?
 
+    /// Plays whole meetings and single lines. Only one of the two is heard at a time.
+    let meetings: MeetingPlayer
+
     @ObservationIgnored private let files: RecordingFiles
     @ObservationIgnored private var task: Task<Void, Never>?
 
     init(files: RecordingFiles) {
         self.files = files
+        meetings = MeetingPlayer(files: files)
+        meetings.onStart = { [weak self] in self?.stop() }
     }
 
     func canPlay(_ sample: VoiceSample) -> Bool {
@@ -46,6 +51,7 @@ final class VoicePlayer {
         guard !wasPlaying else {
             return
         }
+        meetings.pause()
         playing = id
         let url = files.file(.app, of: sample.meeting)
         task = Task { [weak self] in

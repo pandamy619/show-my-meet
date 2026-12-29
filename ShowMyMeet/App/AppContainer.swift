@@ -15,6 +15,7 @@ final class AppContainer {
     let player: VoicePlayer
     private let store: LibraryStore
     private let windowPrivacy: WindowPrivacy
+    private let retention: AudioRetention
 
     init() throws {
         let folder = URL.applicationSupportDirectory.appending(path: "ShowMyMeet", directoryHint: .isDirectory)
@@ -29,16 +30,9 @@ final class AppContainer {
             recognizer: SpeechModel(bundle: .main), store: store, files: files)
         speakers = SpeakerCenter(
             model: VoiceModel(bundle: .main), store: store, files: files, transcripts: transcripts)
-        speakers.onFailure = { library.fail($0) }
-        let summaries = SummaryCenter(store: store, models: models)
-        summaries.onFailure = { library.fail($0) }
-        speakers.onSettled = { await summaries.meetingSettled($0) }
-        speakers.onChange = { await summaries.loadTasks() }
+        summaries = SummaryCenter(store: store, models: models)
         player = VoicePlayer(files: files)
-        library.onDelete = {
-            transcripts.forget($0)
-            summaries.forget($0)
-        }
+        retention = AudioRetention(store: store, files: files, settings: settings)
         recorder = RecordingCoordinator(
             services: RecordingCoordinator.Services(
                 apps: SystemAudioApps(), store: store, settings: settings, files: files, microphone: microphone,
@@ -50,15 +44,46 @@ final class AppContainer {
                 },
                 frontmostApp: { NSWorkspace.shared.frontmostApplication?.bundleURL?.path },
                 now: { Date() }))
-        recorder.onLibraryChange = { await library.reload() }
-        summaries.isBusy = { [recorder] in !recorder.recordings.isEmpty }
-        let windowPrivacy = WindowPrivacy(hidesWindows: settings.hidesWindows)
-        settings.onHidesWindowsChange = { windowPrivacy.hidesWindows = $0 }
-        self.windowPrivacy = windowPrivacy
+        windowPrivacy = WindowPrivacy(hidesWindows: settings.hidesWindows)
         self.store = store
         self.library = library
         self.transcripts = transcripts
-        self.summaries = summaries
+        connect()
+    }
+
+    /// Tells the parts of the app about each other. They live as long as the app, so nothing has to be weak.
+    private func connect() {
+        let (library, summaries, transcripts) = (library, summaries, transcripts)
+        let (recorder, player, retention, windowPrivacy) = (recorder, player, retention, windowPrivacy)
+        speakers.onFailure = { library.fail($0) }
+        speakers.onSettled = { await summaries.meetingSettled($0) }
+        speakers.onChange = { await summaries.loadTasks() }
+        summaries.onFailure = { library.fail($0) }
+        summaries.isBusy = { !recorder.recordings.isEmpty }
+        library.onDelete = {
+            transcripts.forget($0)
+            summaries.forget($0)
+        }
+        recorder.onLibraryChange = {
+            await library.reload()
+            if !recorder.recordings.isEmpty {
+                // The microphone would record it, and the others would hear it.
+                player.meetings.pause()
+                player.stop()
+            }
+        }
+        retention.onDelete = { meeting in
+            if player.meetings.meeting == meeting {
+                player.meetings.stop()
+            }
+        }
+        library.audioDays = settings.audioDays
+        library.expiredAudio = { days in (try? await retention.expired(after: days).count) ?? 0 }
+        settings.onAudioDaysChange = { days in
+            library.audioDays = days
+            Task { await retention.apply() }
+        }
+        settings.onHidesWindowsChange = { windowPrivacy.hidesWindows = $0 }
     }
 
     func run() async {
@@ -84,5 +109,7 @@ final class AppContainer {
         await speakers.finishOld()
         await summaries.finishOld()
         await transcripts.renewOld()
+        // After everything that needs the sound.
+        await retention.run()
     }
 }

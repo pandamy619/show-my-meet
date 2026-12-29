@@ -5,6 +5,8 @@ struct TranscriptView: View {
     let meeting: Meeting
     let transcripts: TranscriptionCenter
     let speakers: SpeakerCenter
+    /// nil when there is no sound to listen to.
+    var player: MeetingPlayer?
     /// Whose lines stand out.
     var highlighted: Author?
     /// A line to show, by its time. nil once it is shown.
@@ -98,7 +100,8 @@ struct TranscriptView: View {
 
     private func row(_ line: TranscriptLine, isDraft: Bool = false) -> some View {
         TranscriptRow(
-            line: line, meeting: meeting, speakers: speakers, isDraft: isDraft,
+            line: line, meeting: meeting, lines: transcripts.lines[meeting.id] ?? [], speakers: speakers,
+            player: isDraft ? nil : player, isDraft: isDraft,
             isHighlighted: line.author == highlighted || line.id == marked)
     }
 
@@ -125,14 +128,23 @@ struct TranscriptView: View {
 private struct TranscriptRow: View {
     let line: TranscriptLine
     let meeting: Meeting
+    let lines: [TranscriptLine]
     let speakers: SpeakerCenter
+    let player: MeetingPlayer?
     let isDraft: Bool
     let isHighlighted: Bool
+    @State private var isHovered = false
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 16) {
-            Text(verbatim: MeetingClock.text(line.phrase.start))
-                .monospacedDigit().foregroundStyle(Color(.Theme.textSecondary)).frame(width: 52, alignment: .leading)
+            if let player {
+                LineTime(line: line, meeting: meeting.id, lines: lines, player: player, isHovered: isHovered)
+                    .frame(width: 84, alignment: .leading)
+            } else {
+                Text(verbatim: MeetingClock.text(line.phrase.start))
+                    .monospacedDigit().foregroundStyle(Color(.Theme.textSecondary))
+                    .frame(width: 52, alignment: .leading)
+            }
             AuthorName(
                 line: line, meeting: meeting, speakers: speakers,
                 canChange: speakers.speakers[meeting.id]?.isEmpty == false, isDraft: isDraft
@@ -145,8 +157,11 @@ private struct TranscriptRow: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(.vertical, 9).padding(.horizontal, 10)
-        .background(isHighlighted ? Color(.Theme.othersTint) : .clear, in: .rect(cornerRadius: 8))
+        .background(
+            isHighlighted || player?.spoken == line.id ? Color(.Theme.othersTint) : .clear, in: .rect(cornerRadius: 8)
+        )
         .padding(.horizontal, -10)
+        .onHover { isHovered = $0 }
         .accessibilityElement(children: .contain)
     }
 }

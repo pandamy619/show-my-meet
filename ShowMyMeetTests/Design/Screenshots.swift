@@ -182,6 +182,7 @@ struct Screenshots {
         await speakers.loadVoices()
         try files.prepare(meeting.id)
         try TrackFile.header.write(to: files.file(.app, of: meeting.id))
+        try files.saveLevels(await Capture(seconds: 2847).levels(), of: meeting.id)
         let mine = Self.phrases.filter { $0.track == .microphone }.map {
             TranscriptLine(track: $0.track, phrase: $0.phrase)
         }

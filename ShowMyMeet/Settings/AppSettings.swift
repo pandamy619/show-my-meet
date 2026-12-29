@@ -6,12 +6,14 @@ import Observation
 @Observable
 final class AppSettings {
     static let silences = [30, 60, 120, 300]
+    static let audioPeriods = [7, 14, 30, 90, 180]
 
     private enum Key {
         static let ignoredApps = "ignoredApps"
         static let otherApps = "otherAppsStartMode"
         static let hidesWindows = "hidesWindowsFromCapture"
         static let silence = "silenceSeconds"
+        static let audioDays = "audioDays"
     }
 
     /// Apps whose calls are not noticed. They can still be recorded by hand.
@@ -27,6 +29,14 @@ final class AppSettings {
         didSet { defaults.set(silence, forKey: Key.silence) }
     }
 
+    /// Days after which the sound of a meeting is deleted. nil: never.
+    var audioDays: Int? {
+        didSet {
+            defaults.set(audioDays, forKey: Key.audioDays)
+            onAudioDaysChange(audioDays)
+        }
+    }
+
     /// Keep the app out of screen sharing and screenshots.
     var hidesWindows: Bool {
         didSet {
@@ -36,6 +46,7 @@ final class AppSettings {
     }
 
     @ObservationIgnored var onHidesWindowsChange: (Bool) -> Void = { _ in }
+    @ObservationIgnored var onAudioDaysChange: (Int?) -> Void = { _ in }
     @ObservationIgnored private let defaults: UserDefaults
 
     init(defaults: UserDefaults) {
@@ -45,6 +56,8 @@ final class AppSettings {
         otherApps = defaults.string(forKey: Key.otherApps).flatMap(StartMode.init) ?? .ask
         let saved = defaults.integer(forKey: Key.silence)
         hidesWindows = defaults.object(forKey: Key.hidesWindows) as? Bool ?? true
+        let days = defaults.integer(forKey: Key.audioDays)
+        audioDays = Self.audioPeriods.contains(days) ? days : nil
         silence = Self.silences.contains(saved) ? saved : 60
     }
 

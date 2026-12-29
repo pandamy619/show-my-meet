@@ -10,6 +10,10 @@ final class LibraryModel {
     private(set) var rules: [RoutingRule] = []
     /// The last change could not be saved; the previous state is still there.
     var hasFailed = false
+    /// How long sound is kept (`AppSettings.audioDays`).
+    var audioDays: Int?
+    /// Meetings whose sound a period would delete right now.
+    @ObservationIgnored var expiredAudio: @MainActor (Int?) async -> Int = { _ in 0 }
     /// Waiting for the owner to confirm.
     var meetingToDelete: Meeting?
     /// Called before a meeting is deleted.

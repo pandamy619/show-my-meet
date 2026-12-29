@@ -54,6 +54,14 @@ extension LibraryStore {
         ).map(\.id)
     }
 
+    /// Meetings with their complete text and speakers.
+    func meetingsWithSpeakers() throws -> Set<UUID> {
+        Set(
+            try modelContext.fetch(
+                FetchDescriptor<MeetingRecord>(predicate: #Predicate { $0.isTranscribed && $0.hasSpeakers })
+            ).map(\.id))
+    }
+
     /// Meetings a voice was heard in with the longest phrase of it in each, newest first.
     func samples(of voice: UUID) throws -> [VoiceSample] {
         let speakers =

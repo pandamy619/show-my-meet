@@ -111,6 +111,59 @@
         }
       }
     },
+    "%lld days" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld day"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld days"
+                }
+              }
+            }
+          }
+        },
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld день"
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld дня"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld дней"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld дня"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld meetings" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -325,17 +378,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Спросить"
-          }
-        }
-      }
-    },
-    "Audio is kept until you delete it" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Аудио хранится, пока вы его не удалите"
           }
         }
       }
@@ -637,6 +679,17 @@
         }
       }
     },
+    "Delete Sound" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удалить звук"
+          }
+        }
+      }
+    },
     "Delete Voice" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -677,6 +730,59 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Удалить проект? Его встречи перейдут во «Входящие», знакомые голоса удалятся."
+          }
+        }
+      }
+    },
+    "Delete the sound of %lld meetings now?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Delete the sound of %lld meeting now?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Delete the sound of %lld meetings now?"
+                }
+              }
+            }
+          }
+        },
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Удалить сейчас звук %lld встречи?"
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Удалить сейчас звук %lld встреч?"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Удалить сейчас звук %lld встреч?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Удалить сейчас звук %lld встречи?"
+                }
+              }
+            }
           }
         }
       }
@@ -1099,6 +1205,17 @@
         }
       }
     },
+    "Keep the sound of meetings" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Хранить звук встреч"
+          }
+        }
+      }
+    },
     "Known voices" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1139,6 +1256,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Реплик перейдёт: %lld. Остальные собеседники не изменятся."
+          }
+        }
+      }
+    },
+    "Listen to this line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Прослушать реплику"
           }
         }
       }
@@ -1726,6 +1854,17 @@
         }
       }
     },
+    "Pause" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пауза"
+          }
+        }
+      }
+    },
     "People of the project" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1733,6 +1872,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Люди проекта"
+          }
+        }
+      }
+    },
+    "Place in the meeting" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Место во встрече"
+          }
+        }
+      }
+    },
+    "Play the meeting" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Слушать встречу"
+          }
+        }
+      }
+    },
+    "Play the meeting from here" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Слушать встречу с этого места"
           }
         }
       }
@@ -2081,6 +2253,17 @@
         }
       }
     },
+    "Sound of all meetings" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Звук всех встреч"
+          }
+        }
+      }
+    },
     "Sound of apps" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2312,6 +2495,17 @@
         }
       }
     },
+    "Text, speakers, summaries and tasks stay. Without the sound you cannot listen to a meeting, and a better speech model cannot transcribe it again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Текст, собеседники, итоги и задачи остаются. Без звука встречу нельзя прослушать и расшифровать заново, когда появится модель речи получше."
+          }
+        }
+      }
+    },
     "The Same Person" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2532,6 +2726,28 @@
         }
       }
     },
+    "The sound is kept until %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Звук хранится до %@"
+          }
+        }
+      }
+    },
+    "The sound was deleted" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Звук удалён"
+          }
+        }
+      }
+    },
     "The speakers could not be told apart. The app tries again when it next opens." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2692,6 +2908,17 @@
         }
       }
     },
+    "They are older than %lld days. This cannot be undone. From now on it happens by itself." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Они старше выбранного срока (дней: %lld). Отменить это нельзя. Дальше звук будет удаляться сам."
+          }
+        }
+      }
+    },
     "This Is %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2798,6 +3025,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Включить звук %@"
+          }
+        }
+      }
+    },
+    "Until I delete it" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пока не удалю сам"
           }
         }
       }

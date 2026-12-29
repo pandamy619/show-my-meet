@@ -8,6 +8,13 @@ struct GeneralSettings: View {
     @State private var opensAtLogin = SMAppService.mainApp.status == .enabled
     @State private var hasFailed = false
     @State private var size: Int64?
+    @State private var wanted: Wanted?
+
+    /// A period that would delete something at once.
+    private struct Wanted {
+        let days: Int
+        let meetings: Int
+    }
 
     var body: some View {
         SettingsSection(title: "Startup") {
@@ -40,17 +47,53 @@ struct GeneralSettings: View {
                 }
             }
         }
-        SettingsSection(title: "Recordings") {
+        SettingsSection(
+            title: "Recordings",
+            note: """
+                Text, speakers, summaries and tasks stay. Without the sound you cannot listen to a meeting, and a \
+                better speech model cannot transcribe it again.
+                """
+        ) {
             RowGroup {
+                SettingsRow(title: "Keep the sound of meetings") {
+                    Picker("Keep the sound of meetings", selection: Binding(get: { settings.audioDays }, set: ask)) {
+                        Text("Until I delete it").tag(Int?.none)
+                        ForEach(AppSettings.audioPeriods, id: \.self) { days in
+                            Text("\(days) days").tag(Optional(days))
+                        }
+                    }
+                    .labelsHidden().fixedSize()
+                }
                 SettingsRow(
-                    title: "Audio is kept until you delete it",
+                    title: "Sound of all meetings",
                     detail: size.map { Text("Now \($0.formatted(.byteCount(style: .file, spellsOutZero: false)))") }
                 ) {
                     Button("Details", action: showStatus).buttonStyle(.plain).foregroundStyle(Color(.Theme.others))
                 }
             }
         }
-        .task { size = await library.audioSizes().values.reduce(0, +) }
+        .confirmationDialog(
+            wanted.map { Text("Delete the sound of \($0.meetings) meetings now?") } ?? Text(verbatim: ""),
+            isPresented: Binding(get: { wanted != nil }, set: { if !$0 { wanted = nil } }), presenting: wanted
+        ) { wanted in
+            Button("Delete Sound", role: .destructive) {
+                settings.audioDays = wanted.days
+            }
+        } message: { wanted in
+            Text("They are older than \(wanted.days) days. This cannot be undone. From now on it happens by itself.")
+        }
+        .task(id: settings.audioDays) { size = await library.audioSizes().values.reduce(0, +) }
+    }
+
+    private func ask(_ days: Int?) {
+        Task {
+            let meetings = await library.expiredAudio(days)
+            if let days, meetings > 0 {
+                wanted = Wanted(days: days, meetings: meetings)
+            } else {
+                settings.audioDays = days
+            }
+        }
     }
 
     private func setLogin(_ isOn: Bool) {

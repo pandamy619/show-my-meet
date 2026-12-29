@@ -27,6 +27,8 @@
 - Recognizes speakers of a call before its project is chosen, by the voices of all projects.
 - Asks when a voice the app knows is given another name, and offers to join two names of one voice.
 - A voice from the background that was taken for a speaker can be deleted with everything it said.
+- A recorded meeting can be listened to: from any place of its strip, from any line, or one line alone, to hear whose voice it is.
+- The sound of meetings can be deleted by itself after a number of days. The text, speakers and tasks stay.
 
 ### Fixed
 

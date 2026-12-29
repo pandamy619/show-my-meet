@@ -42,9 +42,16 @@ struct MeetingPage: View {
                     .background(Color(.Theme.raised), in: .rect(cornerRadius: 14))
             }
             if let levels = recorder.levels[meeting.id] ?? saved {
-                VStack(alignment: .leading, spacing: 8) {
-                    MeetingStrip(levels: levels)
-                    StripLegend(app: meeting.app.name)
+                if recording == nil {
+                    PlaybackStrip(
+                        meeting: meeting, levels: levels, lines: transcripts.lines[meeting.id] ?? [],
+                        player: player.meetings, deletedOn: AudioRetention.end(of: meeting, days: library.audioDays)
+                    ) { line = $0 }
+                } else {
+                    VStack(alignment: .leading, spacing: 8) {
+                        MeetingStrip(levels: levels)
+                        StripLegend(app: meeting.app.name)
+                    }
                 }
             }
             if let recording {
@@ -129,6 +136,10 @@ struct MeetingPage: View {
         }
     }
 
+    private var canListen: Bool {
+        !recorder.recordings.contains { $0.id == meeting.id } && player.meetings.canPlay(meeting.id)
+    }
+
     private var canMakeAgain: Bool {
         summaries.summaries[meeting.id] != nil && summaries.work[meeting.id] == nil && summaries.models.selected != nil
     }
@@ -189,7 +200,7 @@ struct MeetingPage: View {
         HStack(alignment: .top, spacing: 20) {
             TranscriptView(
                 meeting: meeting, transcripts: transcripts, speakers: speakers,
-                highlighted: speaker.map { .speaker($0) }, line: $line)
+                player: canListen ? player.meetings : nil, highlighted: speaker.map { .speaker($0) }, line: $line)
             if hasSpeakers, isWide {
                 speakerPanel.frame(width: 320)
             }
