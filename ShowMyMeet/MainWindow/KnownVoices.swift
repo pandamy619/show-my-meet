@@ -8,6 +8,7 @@ struct KnownVoices: View {
     @State private var samples: [UUID: VoiceSample] = [:]
     @State private var toDelete: KnownVoice?
     @State private var isDeletingAll = false
+    @State private var toJoin: Twins?
 
     var body: some View {
         let voices = speakers.voices(of: project.id)
@@ -19,6 +20,15 @@ struct KnownVoices: View {
                         .foregroundStyle(Color(.Theme.textSecondary)).fixedSize(horizontal: false, vertical: true)
                 }
                 ForEach(voices) { row($0) }
+                ForEach(speakers.twins(in: project.id)) { twins in
+                    HStack(spacing: 12) {
+                        Label(
+                            "“\(twins.one.name)” and “\(twins.other.name)” sound like one person",
+                            systemImage: "person.2.wave.2")
+                        Spacer()
+                        Button("Join…") { toJoin = twins }.buttonStyle(.regular)
+                    }
+                }
                 if !voices.isEmpty {
                     Button("Delete All Voices…", role: .destructive) { isDeletingAll = true }
                         .buttonStyle(.plain).foregroundStyle(Color(.Theme.alert))
@@ -42,6 +52,15 @@ struct KnownVoices: View {
             }
         }
         .onDisappear { player.stop() }
+        .confirmationDialog(
+            "Which name stays?", isPresented: Binding(get: { toJoin != nil }, set: { if !$0 { toJoin = nil } }),
+            presenting: toJoin
+        ) { twins in
+            Button(twins.one.name) { Task { await speakers.rename(twins.other, to: twins.one.name) } }
+            Button(twins.other.name) { Task { await speakers.rename(twins.one, to: twins.other.name) } }
+        } message: { _ in
+            Text("The other one is replaced by it in all meetings. Join only if it is one person.")
+        }
         .confirmationDialog(
             toDelete.map { Text("Delete the voice “\($0.name)”?") } ?? Text(verbatim: ""),
             isPresented: Binding(get: { toDelete != nil }, set: { if !$0 { toDelete = nil } }), presenting: toDelete

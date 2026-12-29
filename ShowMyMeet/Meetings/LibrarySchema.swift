@@ -75,6 +75,8 @@ enum LibrarySchemaV1: VersionedSchema {
         var givenNames: Data?
         /// `MeetingSummary` as JSON, nil until there is one. Added after the first build, as everything about tasks.
         var summary: Data?
+        /// Where speakers were that the owner deleted: `Double`s, start and end of every line.
+        var deletedTimes: Data = Data()
         /// The summary is to be made, now or after the next launch.
         var awaitsSummary: Bool = false
         @Relationship(deleteRule: .cascade, inverse: \TaskRecord.meeting) var tasks: [TaskRecord] = []

@@ -22,6 +22,9 @@
 - A meeting can be dragged onto a project in the sidebar, also while it is being recorded.
 - Exports a meeting or the tasks of a project to Markdown.
 - Downloads a language model with a button in Settings, stops and goes on where it stopped, and checks the file. Only a separate process has the network for this; the app has none.
+- Recognizes speakers of a call before its project is chosen, by the voices of all projects.
+- Asks when a voice the app knows is given another name, and offers to join two names of one voice.
+- A voice from the background that was taken for a speaker can be deleted with everything it said.
 
 ### Fixed
 

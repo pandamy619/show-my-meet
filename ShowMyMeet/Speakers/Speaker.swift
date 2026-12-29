@@ -47,6 +47,11 @@ struct KnownVoice: Sendable, Identifiable, Equatable {
         Self.closeness(self.print, self.evidence, print, evidence)
     }
 
+    /// Whether it is surely this person.
+    func isCertain(_ speaker: Speaker) -> Bool {
+        speaker.print.map { closeness(to: $0, speaker.evidence) >= Self.certain } ?? false
+    }
+
     func isUnlike(_ speaker: Speaker) -> Bool {
         speaker.print.map { closeness(to: $0, speaker.evidence) < Self.unlike } ?? false
     }
@@ -71,8 +76,9 @@ struct KnownVoice: Sendable, Identifiable, Equatable {
         }.sorted { $0.closeness > $1.closeness }
         var found: [Int: KnownVoice] = [:]
         for pair in pairs where pair.closeness >= certain {
-            let rival = pairs.first { $0.index == pair.index && $0.voice.id != pair.voice.id }
-            guard found[pair.index] == nil, !found.values.contains(where: { $0.id == pair.voice.id }),
+            // Voices of one name are one person, known in two projects.
+            let rival = pairs.first { $0.index == pair.index && !$0.voice.name.isSameName(as: pair.voice.name) }
+            guard found[pair.index] == nil, !found.values.contains(where: { $0.name.isSameName(as: pair.voice.name) }),
                 rival.map({ $0.closeness <= pair.closeness - doubt }) ?? true
             else {
                 continue

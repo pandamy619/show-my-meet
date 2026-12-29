@@ -12,6 +12,8 @@ final class SpeakerCenter: TranscriptObserver {
     private(set) var voices: [KnownVoice] = []
     /// Everyone the owner named, by project, the ones met last first.
     private(set) var people: [UUID: [Person]] = [:]
+    /// The project of meetings whose own one is not known yet.
+    private(set) var inbox: UUID?
     /// Meetings that ended and are being divided among speakers.
     private(set) var running: Set<UUID> = []
     private(set) var failed: Set<UUID> = []
@@ -78,6 +80,7 @@ final class SpeakerCenter: TranscriptObserver {
         await read {
             self.voices = try await self.store.voices()
             self.people = try await self.store.people()
+            self.inbox = try await self.store.projects().first(where: \.isInbox)?.id
         }
     }
 
@@ -144,13 +147,17 @@ final class SpeakerCenter: TranscriptObserver {
     }
 
     /// Names whoever says a line of a running meeting, in all their lines so far and to come.
-    /// - Parameter onlyLine: the app takes two people for one, and the voice keeps the name it has.
-    func nameLive(_ name: String, _ line: TranscriptLine, onlyLine: Bool = false, in meeting: UUID) async {
+    /// - Parameters:
+    ///   - onlyLine: the app takes two people for one, and the voice keeps the name it has.
+    ///   - isSomeoneElse: not the person whose known voice it sounds like.
+    func nameLive(
+        _ name: String, _ line: TranscriptLine, onlyLine: Bool = false, isSomeoneElse: Bool = false, in meeting: UUID
+    ) async {
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard canNameLive(line, in: meeting), !name.isEmpty else {
             return
         }
-        live[meeting]?.give(name, to: line, onlyLine: onlyLine)
+        live[meeting]?.give(name, to: line, onlyLine: onlyLine, isSomeoneElse: isSomeoneElse)
         await saveGivenNames(of: meeting)
     }
 
@@ -296,8 +303,7 @@ final class SpeakerCenter: TranscriptObserver {
     }
 
     private func known(to meeting: UUID) async throws -> [KnownVoice] {
-        let project = try await store.meetings().first { $0.id == meeting }?.projectID
-        return try await store.voices().filter { $0.projectID == project }
+        try await store.voices(for: meeting)
     }
 }
 

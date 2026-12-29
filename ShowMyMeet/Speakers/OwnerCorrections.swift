@@ -87,6 +87,19 @@ struct OwnerCorrections {
 }
 
 extension SpeakerLabels {
+    /// Leaves out the lines the owner deleted with their speaker.
+    mutating func removeLines(at times: [ClosedRange<TimeInterval>]) {
+        guard !times.isEmpty else {
+            return
+        }
+        lines.removeAll { line in
+            let (start, end) = (line.phrase.start, line.phrase.end)
+            let common = times.reduce(0) { $0 + max(0, min($1.upperBound, end) - max($1.lowerBound, start)) }
+            return common > 0 && common * 2 >= end - start
+        }
+        numberSpeakers()
+    }
+
     /// Two speakers are one person.
     mutating func join(_ index: Int, into target: Int) {
         let (from, into) = (speakers[index], speakers[target])

@@ -13,6 +13,7 @@ struct AuthorName: View {
     @State private var isAdding = false
     @State private var newName = ""
     @State private var scope: Scope?
+    @State private var familiar: FamiliarVoice?
 
     private struct Scope {
         let given: String
@@ -89,6 +90,16 @@ struct AuthorName: View {
             } message: { _ in
                 Text("The app takes them for one voice so far.")
             }
+            .asksAboutFamiliarVoice($familiar) { asked, answer in
+                Task {
+                    if answer == .renamed {
+                        await speakers.rename(asked.voice, to: asked.name)
+                    }
+                    await speakers.nameLive(
+                        answer == .known ? asked.voice.name : asked.name, line, isSomeoneElse: answer == .someoneElse,
+                        in: meeting.id)
+                }
+            }
         } else {
             name
         }
@@ -121,8 +132,16 @@ struct AuthorName: View {
         }
         if let given = speakers.givenName(of: line, in: meeting.id), !given.isSameName(as: name) {
             scope = Scope(given: given, name: name)
+        } else if let voice = familiarVoice(named: name) {
+            familiar = FamiliarVoice(voice: voice, name: name)
         } else {
             nameLive(name, onlyLine: false)
+        }
+    }
+
+    private func familiarVoice(named name: String) -> KnownVoice? {
+        speakers.liveSpeaker(of: line, in: meeting.id).flatMap {
+            speakers.familiarVoice(of: $0, named: name, project: meeting.projectID)
         }
     }
 
@@ -133,7 +152,7 @@ struct AuthorName: View {
     /// Known in the project, but not among the speakers of this meeting.
     private var absent: [Person] {
         let present = speakers.speakers[meeting.id] ?? []
-        return (meeting.projectID.flatMap { speakers.people[$0] } ?? []).filter { person in
+        return speakers.peopleToChoose(in: meeting.projectID).filter { person in
             !present.contains { $0.isNamed(person.name) }
         }
     }

@@ -10,7 +10,7 @@ struct TaskPeople {
     init(_ meeting: Meeting?, _ center: SpeakerCenter) {
         let speakers = meeting.flatMap { center.speakers[$0.id] } ?? []
         self.speakers = speakers
-        known = (meeting?.projectID.flatMap { center.people[$0] } ?? []).map(\.name).filter { name in
+        known = (meeting.map { center.peopleToChoose(in: $0.projectID) } ?? []).map(\.name).filter { name in
             !speakers.contains { $0.isNamed(name) }
         }
     }

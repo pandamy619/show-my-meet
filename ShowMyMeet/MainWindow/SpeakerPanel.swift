@@ -11,11 +11,19 @@ struct SpeakerPanel: View {
     @Binding var selected: UUID?
     @State private var merge: Merge?
     @State private var doubt: Doubt?
+    @State private var familiar: Familiar?
+    @State private var toDelete: Speaker?
 
     struct Merge {
         let from: Speaker
         let into: Speaker
         let lines: Int
+    }
+
+    /// A voice the app knows by another name.
+    struct Familiar {
+        let speaker: Speaker
+        let voice: FamiliarVoice
     }
 
     /// A name whose voice in the project is another one.
@@ -35,6 +43,33 @@ struct SpeakerPanel: View {
         .background(Color(.Theme.raised), in: .rect(cornerRadius: 14))
         .clipShape(.rect(cornerRadius: 14))
         .onDisappear { player.stop() }
+        .confirmationDialog(
+            toDelete.map { Text("Delete \($0.displayName) and everything they said?") } ?? Text(verbatim: ""),
+            isPresented: Binding(get: { toDelete != nil }, set: { if !$0 { toDelete = nil } }), presenting: toDelete
+        ) { speaker in
+            Button("Delete", role: .destructive) {
+                selected = nil
+                Task { await speakers.delete(speaker, in: meeting.id) }
+            }
+        } message: { speaker in
+            Text(
+                """
+                For a voice that does not belong to the meeting. Lines that go: \(count(speaker)). The recording \
+                stays as it is. This cannot be undone.
+                """)
+        }
+        .asksAboutFamiliarVoice(
+            Binding(get: { familiar?.voice }, set: { if $0 == nil { familiar = nil } })
+        ) { [familiar] asked, answer in
+            guard let speaker = familiar?.speaker else {
+                return
+            }
+            switch answer {
+            case .known: name(speaker, asked.voice.name, remembersVoice: true, among: all)
+            case .renamed: rename(asked.voice, to: asked.name, for: speaker)
+            case .someoneElse: save(speaker, asked.name, remembersVoice: true)
+            }
+        }
         .confirmationDialog(
             merge.map { Text("Merge “\($0.from.displayName)” with “\($0.into.displayName)”?") }
                 ?? Text(verbatim: ""),
@@ -74,8 +109,11 @@ struct SpeakerPanel: View {
                         project: project, player: player, sample: sample(of: speaker),
                         isSelected: Binding(
                             get: { selected == speaker.id }, set: { selected = $0 ? speaker.id : nil }),
+                        familiar: speaker.voiceID == nil ? familiarVoice(of: speaker)?.name : nil,
+                        askWho: { askWho(speaker, speaker.name) },
                         name: { name(speaker, $0, remembersVoice: $1, among: all) },
-                        removeName: { removeName(of: speaker) }, merge: { ask(speaker, into: $0) })
+                        removeName: { removeName(of: speaker) }, merge: { ask(speaker, into: $0) },
+                        delete: { toDelete = speaker })
                 }
                 .background(selected == speaker.id ? Color(.Theme.othersTint) : .clear)
             }
@@ -96,6 +134,9 @@ struct SpeakerPanel: View {
         }
         if let name = speakers.suggestion(for: speaker, in: meeting.id, project: meeting.projectID) {
             return Text("\(time), sounds like \(name)")
+        }
+        if speaker.voiceID == nil, let voice = familiarVoice(of: speaker) {
+            return Text("\(time), sounds like \(voice.name)")
         }
         return speaker.name.isEmpty ? Text("\(time), new voice") : time
     }
@@ -124,7 +165,34 @@ struct SpeakerPanel: View {
                 remembersVoice: remembersVoice)
             return
         }
+        if remembersVoice, askWho(speaker, name) {
+            return
+        }
         save(speaker, name, remembersVoice: remembersVoice)
+    }
+
+    private func familiarVoice(of speaker: Speaker) -> KnownVoice? {
+        speaker.name.isEmpty
+            ? nil : speakers.familiarVoice(of: speaker, named: speaker.name, project: meeting.projectID)
+    }
+
+    /// - Returns: false when there is nothing to ask.
+    @discardableResult
+    private func askWho(_ speaker: Speaker, _ name: String) -> Bool {
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let voice = speakers.familiarVoice(of: speaker, named: name, project: meeting.projectID) else {
+            return false
+        }
+        familiar = Familiar(speaker: speaker, voice: FamiliarVoice(voice: voice, name: name))
+        return true
+    }
+
+    private func rename(_ voice: KnownVoice, to name: String, for speaker: Speaker) {
+        selected = nil
+        Task {
+            await speakers.rename(voice, to: name)
+            await speakers.name(speaker, name, remembersVoice: true, in: meeting.id)
+        }
     }
 
     private func save(_ speaker: Speaker, _ name: String, remembersVoice: Bool) {
@@ -138,7 +206,11 @@ struct SpeakerPanel: View {
     }
 
     private func ask(_ speaker: Speaker, into other: Speaker) {
-        merge = Merge(from: speaker, into: other, lines: lines.count { $0.author == .speaker(speaker.id) })
+        merge = Merge(from: speaker, into: other, lines: count(speaker))
+    }
+
+    private func count(_ speaker: Speaker) -> Int {
+        lines.count { $0.author == .speaker(speaker.id) }
     }
 }
 
@@ -173,9 +245,13 @@ private struct SpeakerRow: View {
     let player: VoicePlayer
     let sample: VoiceSample?
     @Binding var isSelected: Bool
+    /// The other name the app knows this voice by.
+    let familiar: String?
+    let askWho: () -> Void
     let name: (String, _ remembersVoice: Bool) -> Void
     let removeName: () -> Void
     let merge: (Speaker) -> Void
+    let delete: () -> Void
     @State private var newName = ""
     @State private var remembersVoice = true
 
@@ -195,6 +271,9 @@ private struct SpeakerRow: View {
                 if let suggestion, !isSelected {
                     Button("This Is \(suggestion)") { name(suggestion, true) }.buttonStyle(.regular)
                 }
+                if familiar != nil, !isSelected {
+                    Button("One Person?", action: askWho).buttonStyle(.regular)
+                }
                 if let sample {
                     PlayButton(id: speaker.id, sample: sample, player: player)
                 }
@@ -203,6 +282,7 @@ private struct SpeakerRow: View {
                 editor
             }
         }
+        .contextMenu { Button("Delete…", role: .destructive, action: delete) }
         .onChange(of: isSelected, initial: true) { newName = speaker.name }
     }
 
@@ -234,6 +314,9 @@ private struct SpeakerRow: View {
                 .buttonStyle(.plain).foregroundStyle(Color(.Theme.alert))
                 .help(Text("The project also forgets what it learned of this voice here."))
         }
+        Button("Not Part of the Meeting: Delete…", action: delete)
+            .buttonStyle(.plain).foregroundStyle(Color(.Theme.alert))
+            .help(Text("For voices in the background, such as a television or someone in the same room"))
     }
 
     private var isEmpty: Bool { newName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }

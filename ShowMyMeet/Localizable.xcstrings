@@ -1,6 +1,17 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ Is Someone Else" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ — другой человек"
+          }
+        }
+      }
+    },
     "%@ of %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -483,6 +494,17 @@
         }
       }
     },
+    "Delete %@ and everything they said?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удалить «%@» и все реплики этого голоса?"
+          }
+        }
+      }
+    },
     "Delete %@ of audio of the project “%@”?" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -813,6 +835,28 @@
         }
       }
     },
+    "For a voice that does not belong to the meeting. Lines that go: %lld. The recording stays as it is. This cannot be undone." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для голоса, который не относится к встрече. Реплик удалится: %lld. Запись звука останется как есть. Отменить это нельзя."
+          }
+        }
+      }
+    },
+    "For voices in the background, such as a television or someone in the same room" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для голосов на фоне: телевизор или кто-то в той же комнате"
+          }
+        }
+      }
+    },
     "From" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -934,6 +978,17 @@
         }
       }
     },
+    "It Is %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Это %@"
+          }
+        }
+      }
+    },
     "It appears after the meeting" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -985,6 +1040,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "На встрече прозвучало: «%@»"
+          }
+        }
+      }
+    },
+    "Join…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Объединить…"
           }
         }
       }
@@ -1418,6 +1484,17 @@
         }
       }
     },
+    "Not Part of the Meeting: Delete…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Посторонний голос, удалить…"
+          }
+        }
+      }
+    },
     "Not a Task" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1480,6 +1557,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ollama хранит модели в скрытой папке «.ollama» в вашей домашней папке, окно выбора откроется там. Приложение читает файлы само, запускать Ollama не нужно."
+          }
+        }
+      }
+    },
+    "One Person?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Один человек?"
           }
         }
       }
@@ -1777,6 +1865,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Переименовать"
+          }
+        }
+      }
+    },
+    "Rename %@ to %@ Everywhere" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Переименовать «%1$@» в «%2$@» везде"
           }
         }
       }
@@ -2169,6 +2268,17 @@
         }
       }
     },
+    "The app knows this voice as “%@”" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Приложение знает этот голос как «%@»"
+          }
+        }
+      }
+    },
     "The app stops recognizing it. The name in past meetings stays." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2330,6 +2440,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Имя относится ко всем репликам этого голоса, и к следующим тоже."
+          }
+        }
+      }
+    },
+    "The other one is replaced by it in all meetings. Join only if it is one person." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Второе заменится на него во всех встречах. Объединяйте, только если это один человек."
           }
         }
       }
@@ -2681,6 +2802,17 @@
         }
       }
     },
+    "Which name stays?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Какое имя оставить?"
+          }
+        }
+      }
+    },
     "Who" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2743,6 +2875,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Скрытые окна снова станут видны после перезапуска приложения"
+          }
+        }
+      }
+    },
+    "With two names for one voice the app does not know which to show, and shows none." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Если у голоса два имени, приложение не знает, какое показать, и не показывает ни одного."
           }
         }
       }
@@ -2996,6 +3139,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "работает"
+          }
+        }
+      }
+    },
+    "“%@” and “%@” sound like one person" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%1$@» и «%2$@» похожи на одного человека"
           }
         }
       }

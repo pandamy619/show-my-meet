@@ -29,8 +29,12 @@ struct LiveSpeakers {
     }
 
     /// Names whoever says a line.
-    /// - Parameter onlyLine: the other lines of the voice are someone else's and keep the name the owner gave them.
-    mutating func give(_ name: String, to line: TranscriptLine, onlyLine: Bool = false) {
+    /// - Parameters:
+    ///   - onlyLine: the other lines of the voice are someone else's and keep the name the owner gave them.
+    ///   - isSomeoneElse: not the person whose known voice it sounds like.
+    mutating func give(
+        _ name: String, to line: TranscriptLine, onlyLine: Bool = false, isSomeoneElse: Bool = false
+    ) {
         let time = line.phrase.start...max(line.phrase.start, line.phrase.end)
         let holder = voice(of: line).flatMap { holders[$0] }
         let before = holder.map { given[$0].name }
@@ -40,13 +44,14 @@ struct LiveSpeakers {
         for index in given.indices {
             given[index].clicked.removeAll { $0 == time }
         }
-        var new = GivenName(name: name, clicked: [time])
+        var new = GivenName(name: name, clicked: [time], isSomeoneElse: isSomeoneElse)
         if onlyLine, let before, !before.isSameName(as: name) {
             new.yieldsTo = [before]
         }
         for old in given where old.name.isSameName(as: name) {
             new.clicked += old.clicked
             new.nearby += old.nearby
+            new.isSomeoneElse = isSomeoneElse || old.isSomeoneElse == true
             new.yieldsTo += old.yieldsTo.filter { onlyLine || !$0.isSameName(as: before ?? "") }
         }
         given.removeAll { $0.clicked.isEmpty || $0.name.isSameName(as: name) }

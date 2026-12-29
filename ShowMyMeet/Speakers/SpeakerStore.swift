@@ -1,7 +1,7 @@
 import Foundation
 import SwiftData
 
-/// Speakers of meetings and voices of projects.
+/// Speakers of meetings.
 extension LibraryStore {
     // MARK: Reading
 
@@ -13,6 +13,13 @@ extension LibraryStore {
     /// The voices all projects know, by name.
     func voices() throws -> [KnownVoice] {
         try modelContext.fetch(FetchDescriptor<VoiceRecord>(sortBy: [SortDescriptor(\.name)])).compactMap(\.value)
+    }
+
+    /// The voices to look for in a meeting: its project's. While it lies in the inbox nobody knows the project yet, so
+    /// everyone's.
+    func voices(for meetingID: UUID) throws -> [KnownVoice] {
+        let project = try meeting(meetingID, in: modelContext).project
+        return try voices().filter { project?.isInbox != false || $0.projectID == project?.id }
     }
 
     /// Everyone the owner named, by project, the ones met last first. A name the app gave by the voice counts: that
@@ -91,10 +98,18 @@ extension LibraryStore {
             }
             let speakers = try insert(labels, in: record, context)
             if let project = record.project {
+                let known = try voices(for: meetingID)
                 for speaker in labels.speakers where named.contains(speaker.id) {
-                    // Quite another voice of the same name: the owner decides later whether it is the same person.
-                    let known = project.voices.compactMap(\.value).first { $0.name.isSameName(as: speaker.name) }
-                    if let added = speakers[speaker.id], known?.isUnlike(speaker) != true {
+                    // Quite another voice of the same name, or the same voice under another name: the owner decides
+                    // later whether it is one person.
+                    let isDoubtful = known.contains { voice in
+                        voice.name.isSameName(as: speaker.name)
+                            ? voice.projectID == project.id && voice.isUnlike(speaker) : voice.isCertain(speaker)
+                    }
+                    let isSettled = names.contains {
+                        $0.name.isSameName(as: speaker.name) && $0.isSomeoneElse == true
+                    }
+                    if let added = speakers[speaker.id], isSettled || !isDoubtful {
                         learn(added, for: project, in: context)
                     }
                 }
@@ -190,6 +205,26 @@ extension LibraryStore {
         }
     }
 
+    /// Deletes a voice that does not belong to the meeting, such as a television behind someone, with all it said. The
+    /// place of its lines is kept, so that they do not come back with a newer transcript.
+    func deleteSpeaker(_ id: UUID) throws {
+        try write { context in
+            let speaker = try speaker(id, in: context)
+            if let meeting = speaker.meeting {
+                let times = speaker.phrases.flatMap { [$0.start, max($0.start, $0.end)] }
+                meeting.deletedTimes = Data(numbers: meeting.deletedTimes.numbers(of: Double.self) + times)
+            }
+            unlearn(speaker, in: context)
+            for phrase in Array(speaker.phrases) {
+                context.delete(phrase)
+            }
+            for task in speaker.tasks {
+                task.assignee = speaker.value.displayName
+            }
+            context.delete(speaker)
+        }
+    }
+
     /// Changes who said one line.
     func setAuthor(_ author: Author, of phraseID: UUID) throws {
         try write { context in
@@ -217,93 +252,6 @@ extension LibraryStore {
             context.insert(speaker)
             move(phrase, to: speaker, isMine: false, in: context)
         }
-    }
-
-    /// Deletes a voice with all prints made of it. The names in past meetings stay.
-    func deleteVoice(_ id: UUID) throws {
-        try write { context in
-            for voice in try context.fetch(FetchDescriptor<VoiceRecord>(predicate: #Predicate { $0.id == id })) {
-                forget(voice, in: context)
-            }
-        }
-        eraseDeleted()
-    }
-
-    /// Deletes every voice of a project, also the prints of speakers without a name.
-    func deleteVoices(of projectID: UUID) throws {
-        try write { context in
-            let project = try project(projectID, in: context)
-            for voice in project.voices {
-                forget(voice, in: context)
-            }
-            for speaker in project.meetings.flatMap(\.speakers) {
-                speaker.voicePrint = nil
-                speaker.evidence = nil
-            }
-        }
-        eraseDeleted()
-    }
-
-    /// A deleted voice must not stay in the file either. If that fails, it is gone from the library all the same.
-    func eraseDeleted() {
-        for configuration in modelContainer.configurations {
-            do {
-                try LibraryFile.eraseDeleted(at: configuration.url)
-            } catch {
-                AppLogger.library.error("Cannot erase deleted data: \(String(describing: error), privacy: .private)")
-            }
-        }
-    }
-
-    // MARK: Voices
-
-    /// Makes a speaker's print part of the voice of the same name in a project, a new one if there is none.
-    func learn(_ speaker: SpeakerRecord, for project: ProjectRecord, in context: ModelContext) {
-        guard let print = speaker.voicePrint else {
-            return
-        }
-        let name = speaker.name
-        let known = project.voices.first {
-            !$0.isDeleted && $0.name.localizedCaseInsensitiveCompare(name) == .orderedSame
-        }
-        if let known, known === speaker.voice, !speaker.isRecognized {
-            return
-        }
-        unlearn(speaker, in: context)
-        let voice = known ?? VoiceRecord(name: name, project: project)
-        if known == nil {
-            context.insert(voice)
-        }
-        voice.add(print, seconds: speaker.seconds)
-        voice.evidence = VoiceEvidence.joined(voice.evidenceValue, speaker.evidenceValue)?.data
-        speaker.voice = voice
-        speaker.isRecognized = false
-    }
-
-    /// Takes a speaker's print out of its voice. A voice made of nothing else is deleted.
-    func unlearn(_ speaker: SpeakerRecord, in context: ModelContext, keepsVoice: Bool = false) {
-        guard let voice = speaker.voice else {
-            return
-        }
-        if !speaker.isRecognized, let print = speaker.voicePrint {
-            voice.add(print, seconds: -speaker.seconds)
-            if let evidence = speaker.evidenceValue {
-                voice.evidence = voice.evidenceValue?.removing(evidence)?.data
-            }
-            if voice.seconds < 0.01, !keepsVoice {
-                context.delete(voice)
-            }
-        }
-        speaker.voice = nil
-    }
-
-    /// The print is what makes a voice recognizable, so it goes from the speakers too.
-    func forget(_ voice: VoiceRecord, in context: ModelContext) {
-        for speaker in voice.speakers {
-            speaker.voicePrint = nil
-            speaker.evidence = nil
-        }
-        context.delete(voice)
     }
 
     // MARK: Lookup
@@ -338,26 +286,6 @@ extension LibraryStore {
     }
 }
 
-extension VoiceRecord {
-    fileprivate func add(_ print: Data, seconds: Double) {
-        let new = print.numbers(of: Float.self)
-        let old = sum.isEmpty ? [Float](repeating: 0, count: new.count) : sum.numbers(of: Float.self)
-        sum = Data(numbers: zip(old, new).map { $0 + $1 * Float(seconds) })
-        self.seconds += seconds
-    }
-
-    fileprivate var value: KnownVoice? {
-        guard let project, let print = VoicePrint(data: sum) else {
-            return nil
-        }
-        let meetings = Set(speakers.compactMap { $0.meeting?.id }).count
-        return KnownVoice(
-            id: id, projectID: project.id, name: name, print: print, evidence: evidenceValue, meetings: meetings)
-    }
-
-    fileprivate var evidenceValue: VoiceEvidence? { evidence.flatMap(VoiceEvidence.init(data:)) }
-}
-
 extension SpeakerRecord {
     var value: Speaker {
         Speaker(
@@ -365,7 +293,7 @@ extension SpeakerRecord {
             print: voicePrint.flatMap(VoicePrint.init(data:)), evidence: evidenceValue, seconds: seconds)
     }
 
-    fileprivate var evidenceValue: VoiceEvidence? { evidence.flatMap(VoiceEvidence.init(data:)) }
+    var evidenceValue: VoiceEvidence? { evidence.flatMap(VoiceEvidence.init(data:)) }
 
     fileprivate var metAt: Date { meeting?.startedAt ?? .distantPast }
 }

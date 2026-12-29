@@ -11,6 +11,9 @@ struct GivenName: Codable, Sendable, Equatable {
     var nearby: [ClosedRange<TimeInterval>] = []
     /// The names that keep their voice when a line of it gets this one: the app takes two people for one.
     var yieldsTo: [String] = []
+    /// The owner was asked and said that the known voice this one sounds like is another person's. Optional, because
+    /// earlier builds did not write it.
+    var isSomeoneElse: Bool?
 }
 
 extension [GivenName] {
@@ -87,7 +90,7 @@ extension SpeakerLabels {
             named.insert(id)
         }
         giveClickedLines(names)
-        number()
+        numberSpeakers()
         return named.intersection(speakers.map(\.id))
     }
 
@@ -108,7 +111,7 @@ extension SpeakerLabels {
     }
 
     /// Numbers the speakers by who spoke first. Whoever has no line left is gone.
-    private mutating func number() {
+    mutating func numberSpeakers() {
         var order: [UUID] = []
         for case .speaker(let id) in lines.map(\.author) where !order.contains(id) {
             order.append(id)

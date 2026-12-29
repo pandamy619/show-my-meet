@@ -36,6 +36,9 @@ extension LibraryStore {
             var corrections = OwnerCorrections(
                 lines: record.phrases.compactMap(\.value), speakers: record.speakers.map(\.value))
             corrections.apply(to: &labels)
+            let deleted = record.deletedTimes.numbers(of: Double.self)
+            labels.removeLines(
+                at: stride(from: 0, to: deleted.count - 1, by: 2).map { deleted[$0]...deleted[$0 + 1] })
 
             var learned: Set<UUID> = []
             var tasks: [UUID: [TaskRecord]] = [:]
