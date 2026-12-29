@@ -12,6 +12,8 @@ struct SummaryDraft: Sendable, Equatable {
         let title: String
         /// One of `SummaryText.authors`; nil when nobody was named.
         var author: String?
+        /// The check came to the same person.
+        var isAuthorChecked = false
         /// As it was said.
         let due: String?
         let remarks: [Int]
@@ -91,6 +93,7 @@ struct Summarizer: Sendable {
                 return nil
             }
             var task = task
+            task.isAuthorChecked = check.who == name(task.author)
             if check.who == SummaryPrompt.nobody {
                 task.author = nil
             } else if task.author != SummaryText.me {
@@ -211,8 +214,9 @@ struct Summarizer: Sendable {
             return remarks.isEmpty
                 ? nil
                 : SummaryDraft.Task(
-                    title: found.task.asSentence, author: author, due: due(found.due, said: remarks, in: text),
-                    remarks: remarks)
+                    title: found.task.asSentence, author: author,
+                    due: due(found.due, said: remarks, in: text)
+                        ?? due(DueDate.phrase(in: found.task), said: remarks, in: text), remarks: remarks)
         }
     }
 
@@ -222,6 +226,11 @@ struct Summarizer: Sendable {
             return nil
         }
         let near = remarks.flatMap { [$0 - 1, $0, $0 + 1] }.filter(text.remarks.indices.contains)
+        // "Within two days" the model likes to retell as "in two days".
+        let within = due.lowercased().hasPrefix("через ") ? "за " + due.dropFirst(6) : due
+        if within != due, near.contains(where: { text.remarks[$0].text.lowercased().contains(within.lowercased()) }) {
+            return within
+        }
         let said = Set(near.flatMap { text.remarks[$0].text.stems })
         let stems = due.stems
         return !stems.isEmpty && stems.allSatisfy(said.contains) && !["сейчас", "now"].contains(due.lowercased())

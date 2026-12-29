@@ -111,6 +111,23 @@ struct SummarizerTests {
         #expect(tasks.map(\.title) == ["Показать демо, если Олег подготовит данные", "Подготовить данные"])
     }
 
+    @Test func aTimeIsKeptInTheWordsItWasSaidIn() async throws {
+        let said: [(Author, String)] = [
+            (.speaker(Self.oleg), "Починю за два дня."), (.speaker(Self.oleg), "Проект передаём к февралю."),
+            (.me, "Хорошо, это займёт пару недель."),
+        ]
+        var fake = FakeSummaries()
+        fake.tasks = [
+            "Олег": [
+                .init(title: "Починить авторизацию", due: "через два дня", lines: [1]),
+                .init(title: "Передать проект к февралю", lines: [1]),
+                .init(title: "Написать инструкцию к марту", due: "через две недели", lines: [2]),
+            ]
+        ]
+        let tasks = try await Summarizer(model: fake.model).summarize(Self.text(said)).tasks
+        #expect(tasks.map(\.due) == ["за два дня", "к февралю", nil], "nobody said March or two weeks")
+    }
+
     @Test func whatIsDoneThoughtAloudOrAnsweredIsLeftOut() async throws {
         var fake = FakeSummaries()
         fake.tasks = ["Я": [.init(title: "Прислать отчёт", lines: [3])]]

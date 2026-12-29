@@ -281,8 +281,10 @@ private struct SummarySource: Sendable {
                 } else {
                     .nobody
                 }
-            // Whoever is only spoken of may not even know of it.
-            let isSure = task.remarks.contains { text.remarks[$0].author == task.author }
+            // Whoever is only spoken of may not even know of it. The owner was there and is asked about on their own.
+            let isSure =
+                task.remarks.contains { text.remarks[$0].author == task.author }
+                || assignee == .me && task.isAuthorChecked
             return MeetingTask(
                 id: task.id, meetingID: meeting.id, title: task.title, assignee: assignee,
                 isAssigneeSure: isSure || assignee == .nobody, dueText: task.due,

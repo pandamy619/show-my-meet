@@ -127,6 +127,28 @@ struct SummaryCenterTests {
         #expect(center.tasks(of: id).first { $0.id == kept.id }?.status == .done)
     }
 
+    /// The owner need not have said it: they were asked, and the check came to them as well.
+    @Test func theOwnerIsSureToDoWhatTheyWereAskedFor() async throws {
+        let id = try await meeting()
+        var fake = found
+        fake.owned = [
+            .init(title: "Присмотреться к серверу", lines: [2]), .init(title: "Запустить обновление", lines: [4]),
+        ]
+        let first = String(localized: "Speaker \(1)")
+        fake.assigned = ["обновление": first]
+        model.use(fake)
+        let center = try center()
+        await center.make(id)
+        await center.waitUntilIdle()
+        let tasks = center.tasks(of: id)
+        let asked = try #require(tasks.first { $0.title == "Присмотреться к серверу" })
+        #expect(asked.assignee == .me)
+        #expect(asked.isAssigneeSure)
+        let doubtful = try #require(tasks.first { $0.title == "Запустить обновление" })
+        #expect(doubtful.assignee == .me)
+        #expect(!doubtful.isAssigneeSure, "the check came to someone else")
+    }
+
     @MainActor
     private final class Recorder {
         var isRecording = true

@@ -33,6 +33,7 @@
 ### Changed
 
 - A summary leaves out what was done, told or only thought aloud in the call itself, and the same work in other words. It asks separately what you were asked to do, says when nobody was named for a task, and does not take a task for a decision.
+- What someone asked you to do is no longer marked as uncertain, and a time that is part of a task's name counts as its date.
 
 ### Fixed
 

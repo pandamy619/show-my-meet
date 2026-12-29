@@ -16,6 +16,23 @@ enum DueDate {
         "десять": 10,
     ]
 
+    /// The words of a time within a longer text: "by February", "до конца недели", "к 15 января".
+    static func phrase(in text: String) -> String? {
+        let ends = "конца|концу|начала|началу|середины|середине|the end of|end of"
+        let days =
+            "понедельник|вторник|среде|среды|четверг|пятниц|суббот|воскресень|"
+            + "monday|tuesday|wednesday|thursday|friday|saturday|sunday"
+        let names =
+            "январ|феврал|март|апрел|маю|мая|июн|июл|август|сентябр|октябр|ноябр|декабр|"
+            + "january|february|march|april|may|june|july|august|september|october|november|december"
+        let spans = "дня|дню|недели|месяца|года|day|week|month|year"
+        let pattern =
+            "(?<![\\p{L}\\d])(?:к|до|by|until)\\s+"
+            + "(?:(?:\(ends))\\s+(?:\(spans)|(?:\(names))\\p{L}{0,2})|(?:\\d{1,2}\\s+)?(?:\(days)|\(names))\\p{L}{0,2})"
+            + "(?!\\p{L})"
+        return text.range(of: pattern, options: [.regularExpression, .caseInsensitive]).map { String(text[$0]) }
+    }
+
     static func date(_ text: String, from day: Date, calendar: Calendar = .current) -> Date? {
         let today = calendar.startOfDay(for: day)
         let words = text.lowercased().replacingOccurrences(of: "ё", with: "е")

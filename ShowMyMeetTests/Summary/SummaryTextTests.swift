@@ -77,6 +77,24 @@ struct DueDateTests {
         #expect(date >= calendar.startOfDay(for: meeting))
     }
 
+    @Test(arguments: [
+        ("Передать проект команде к февралю", "к февралю"),
+        ("Закончить отчёт до конца недели и отдать", "до конца недели"),
+        ("Прислать план к 15 января", "к 15 января"), ("Send the plan by Friday", "by Friday"),
+        ("Подготовить демо к концу марта", "к концу марта"), ("К среде собрать данные", "К среде"),
+    ])
+    func findsATimeWithinATask(_ task: String, _ time: String) {
+        #expect(DueDate.phrase(in: task) == time)
+    }
+
+    @Test(arguments: [
+        "Подключиться к средству проверки", "Довести до среднего качества", "Перенести встречу на завтра",
+        "Перейти к маркетингу", "Посмотреть план на февраль", "Доехать до июньской площади", "Go by maypole",
+    ])
+    func takesNoOtherWordsForATime(_ task: String) {
+        #expect(DueDate.phrase(in: task) == nil)
+    }
+
     @Test(arguments: ["на неделе", "потом", "после обсуждения с Олегом", "как можно скорее", "7 задач", "в марте"])
     func doesNotGuess(_ text: String) throws {
         let calendar = Calendar(identifier: .gregorian)
