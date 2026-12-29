@@ -4,6 +4,7 @@ struct MainWindow: View {
     enum Page: Hashable {
         case project(UUID)
         case meeting(UUID)
+        case tasks(UUID)
     }
 
     static let id = "main"
@@ -11,13 +12,16 @@ struct MainWindow: View {
     let recorder: RecordingCoordinator
     let transcripts: TranscriptionCenter
     let speakers: SpeakerCenter
+    let summaries: SummaryCenter
     let player: VoicePlayer
     @Bindable var library: LibraryModel
-    @State private var page: Page?
+    @State var page: Page?
+    /// A line to show in the meeting that is open.
+    @State private var line: TimeInterval?
 
     var body: some View {
         NavigationSplitView {
-            Sidebar(recorder: recorder, library: library, page: $page)
+            Sidebar(recorder: recorder, library: library, summaries: summaries, page: $page)
                 .navigationSplitViewColumnWidth(min: 220, ideal: 256, max: 360)
         } detail: {
             detail
@@ -38,16 +42,27 @@ struct MainWindow: View {
             if let meeting = library.meetings.first(where: { $0.id == id }) {
                 MeetingPage(
                     meeting: meeting, recorder: recorder, library: library, transcripts: transcripts,
-                    speakers: speakers, player: player
+                    speakers: speakers, summaries: summaries, player: player, line: $line
                 ).id(id)
             } else {
                 projectPage(library.inboxID)
             }
         case .project(let id):
             projectPage(id)
+        case .tasks(let id):
+            if let project = library.projects.first(where: { $0.id == id }) {
+                TasksPage(
+                    project: project, library: library, summaries: summaries, speakers: speakers, show: showLine
+                ).id(id)
+            }
         case nil:
             projectPage(library.inboxID)
         }
+    }
+
+    private func showLine(_ time: TimeInterval, in meeting: UUID) {
+        page = .meeting(meeting)
+        line = time
     }
 
     @ViewBuilder private func projectPage(_ id: UUID?) -> some View {
@@ -62,6 +77,7 @@ struct MainWindow: View {
 private struct Sidebar: View {
     let recorder: RecordingCoordinator
     let library: LibraryModel
+    let summaries: SummaryCenter
     @Binding var page: MainWindow.Page?
     @State private var collapsed: Set<UUID> = []
     @State private var isAddingProject = false
@@ -132,6 +148,11 @@ private struct Sidebar: View {
                     get: { !collapsed.contains(project.id) },
                     set: { if $0 { collapsed.remove(project.id) } else { collapsed.insert(project.id) } })
             ) {
+                let tasks = summaries.tasks(in: meetings)
+                if !tasks.isEmpty {
+                    Label("Tasks", systemImage: "checkmark.square").badge(tasks.count { $0.status == .open })
+                        .tag(MainWindow.Page.tasks(project.id))
+                }
                 ForEach(meetings) { meeting in
                     HStack {
                         Text(meeting.title).lineLimit(1)

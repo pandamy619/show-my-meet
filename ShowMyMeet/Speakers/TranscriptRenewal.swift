@@ -38,12 +38,19 @@ extension LibraryStore {
             corrections.apply(to: &labels)
 
             var learned: Set<UUID> = []
+            var tasks: [UUID: [TaskRecord]] = [:]
             for speaker in record.speakers {
                 // Its print makes way for the new one in the project's voice. Without a successor the voice stays.
                 let successor = labels.speakers.first { corrections.successors[$0.id] == speaker.id }
                 if speaker.voice != nil, !speaker.isRecognized, let successor, successor.print != nil {
                     learned.insert(successor.id)
                     unlearn(speaker, in: context, keepsVoice: true)
+                }
+                for task in speaker.tasks {
+                    task.assignee = speaker.value.displayName
+                    if let successor {
+                        tasks[successor.id, default: []].append(task)
+                    }
                 }
                 context.delete(speaker)
             }
@@ -53,6 +60,9 @@ extension LibraryStore {
             let speakers = try insert(labels, in: record, context)
             for line in renewed.own {
                 context.insert(PhraseRecord(line, meeting: record))
+            }
+            for (id, tasks) in tasks {
+                tasks.forEach { $0.speaker = speakers[id] }
             }
             for id in learned {
                 if let speaker = speakers[id], let project = record.project {

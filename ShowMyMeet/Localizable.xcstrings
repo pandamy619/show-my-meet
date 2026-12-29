@@ -12,6 +12,28 @@
         }
       }
     },
+    "%@ reads the transcript. You can go on working." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ читает расшифровку. Работать можно дальше."
+          }
+        }
+      }
+    },
+    "%@, from all meetings" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, со всех встреч"
+          }
+        }
+      }
+    },
     "%@, new voice" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -131,6 +153,17 @@
         }
       }
     },
+    "A summary needs a language model" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для итога нужна языковая модель"
+          }
+        }
+      }
+    },
     "Add" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -193,6 +226,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Любое другое приложение"
+          }
+        }
+      }
+    },
+    "Anyone" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Любой"
           }
         }
       }
@@ -296,6 +340,28 @@
         }
       }
     },
+    "Choose" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Из списка"
+          }
+        }
+      }
+    },
+    "Choose a Model…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выбрать модель…"
+          }
+        }
+      }
+    },
     "Choose a model" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -329,6 +395,17 @@
         }
       }
     },
+    "Closed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Закрытые"
+          }
+        }
+      }
+    },
     "Color" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -347,6 +424,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Создать"
+          }
+        }
+      }
+    },
+    "Decisions" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Решения"
           }
         }
       }
@@ -582,6 +670,28 @@
         }
       }
     },
+    "Due" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Срок"
+          }
+        }
+      }
+    },
+    "Edit…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Изменить…"
+          }
+        }
+      }
+    },
     "End of a meeting" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -589,6 +699,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Конец встречи"
+          }
+        }
+      }
+    },
+    "Export to Markdown…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Экспорт в Markdown…"
+          }
+        }
+      }
+    },
+    "From" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Откуда"
           }
         }
       }
@@ -681,6 +813,28 @@
         }
       }
     },
+    "It appears after the meeting" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Появится после встречи"
+          }
+        }
+      }
+    },
+    "It is made after the calls that are recorded now and the summaries before it." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Он построится после звонков, которые сейчас записываются, и предыдущих итогов."
+          }
+        }
+      }
+    },
     "It makes the summaries and tasks of meetings on this Mac, without a network." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -688,6 +842,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Она готовит итоги и задачи встреч на этом Mac, без сети."
+          }
+        }
+      }
+    },
+    "It takes about as many seconds as the meeting has remarks. You can go on working." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Это займёт примерно столько секунд, сколько во встрече реплик. Работать можно дальше."
+          }
+        }
+      }
+    },
+    "It was said: “%@”" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На встрече прозвучало: «%@»"
           }
         }
       }
@@ -769,6 +945,50 @@
         }
       }
     },
+    "Made on this Mac by %@. It can be wrong: the time on the right leads to the line." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Итог построила на этом Mac модель %@. Она может ошибаться: время справа ведёт к реплике."
+          }
+        }
+      }
+    },
+    "Make Again" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пересчитать"
+          }
+        }
+      }
+    },
+    "Make the Summary" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Построить итог"
+          }
+        }
+      }
+    },
+    "Make the summary again?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пересчитать итог?"
+          }
+        }
+      }
+    },
     "Me" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -820,6 +1040,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Микрофон"
+          }
+        }
+      }
+    },
+    "Mine %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Мои %lld"
           }
         }
       }
@@ -945,6 +1176,17 @@
         }
       }
     },
+    "No date" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Без срока"
+          }
+        }
+      }
+    },
     "No meetings" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -978,6 +1220,72 @@
         }
       }
     },
+    "No open tasks" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открытых задач нет"
+          }
+        }
+      }
+    },
+    "No summary yet" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Итога пока нет"
+          }
+        }
+      }
+    },
+    "No tasks" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Задач нет"
+          }
+        }
+      }
+    },
+    "Nobody took anything on" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Никто ничего на себя не взял"
+          }
+        }
+      }
+    },
+    "Nobody took anything on." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Никто ничего на себя не взял."
+          }
+        }
+      }
+    },
+    "Nobody yet" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пока никто"
+          }
+        }
+      }
+    },
     "None yet. Give a speaker a name after a meeting, and the app knows the voice next time." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -985,6 +1293,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Пока нет. Дайте собеседнику имя после встречи, и в следующий раз приложение узнает его голос."
+          }
+        }
+      }
+    },
+    "Not a Task" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отклонить"
+          }
+        }
+      }
+    },
+    "Nothing is closed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Закрытых задач нет"
           }
         }
       }
@@ -1066,6 +1396,28 @@
         }
       }
     },
+    "Open %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открытые %lld"
+          }
+        }
+      }
+    },
+    "Open Again" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открыть снова"
+          }
+        }
+      }
+    },
     "Open Window" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1084,6 +1436,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Открывать при входе в систему"
+          }
+        }
+      }
+    },
+    "Open questions" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открытые вопросы"
           }
         }
       }
@@ -1319,6 +1682,17 @@
         }
       }
     },
+    "Saves the tasks that are shown" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сохраняет показанные задачи"
+          }
+        }
+      }
+    },
     "Screen sharing" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1366,6 +1740,28 @@
         }
       }
     },
+    "Show the line at %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показать реплику в %@"
+          }
+        }
+      }
+    },
+    "Show the line in the transcript" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показать реплику в расшифровке"
+          }
+        }
+      }
+    },
     "Silence" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1373,6 +1769,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Тишина"
+          }
+        }
+      }
+    },
+    "Someone Else…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Другой…"
+          }
+        }
+      }
+    },
+    "Something went wrong. The transcript is safe." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Что-то пошло не так. Расшифровка на месте."
           }
         }
       }
@@ -1516,6 +1934,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Записать такое приложение вручную всё равно можно."
+          }
+        }
+      }
+    },
+    "Summary" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Итог"
+          }
+        }
+      }
+    },
+    "Task" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Задача"
+          }
+        }
+      }
+    },
+    "Tasks" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Задачи"
+          }
+        }
+      }
+    },
+    "Tasks of others" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Задачи остальных"
           }
         }
       }
@@ -1707,6 +2169,28 @@
         }
       }
     },
+    "The summary is in line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Итог в очереди"
+          }
+        }
+      }
+    },
+    "The text and the tasks are replaced. Tasks you changed, closed or dismissed stay as they are." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Текст и задачи заменятся. Задачи, которые вы правили, закрыли или отклонили, останутся как есть."
+          }
+        }
+      }
+    },
     "The transcript is not complete. The sound is safe: the app tries again when it next opens." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1714,6 +2198,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Расшифровка не полная. Звук сохранён: приложение попробует ещё раз при следующем запуске."
+          }
+        }
+      }
+    },
+    "The transcript is ready, you can read it now. Choose a model in Settings, then make the summary." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Расшифровка готова, её можно читать уже сейчас. Выберите модель в настройках и постройте итог."
           }
         }
       }
@@ -1775,6 +2270,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Там нет языковой модели. Прежний выбор остался."
+          }
+        }
+      }
+    },
+    "There is no summary" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Итога нет"
+          }
+        }
+      }
+    },
+    "They appear together with the summary." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Они появятся вместе с итогом."
           }
         }
       }
@@ -1867,6 +2384,17 @@
         }
       }
     },
+    "Try Again" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Попробовать ещё раз"
+          }
+        }
+      }
+    },
     "Try It" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1922,6 +2450,17 @@
         }
       }
     },
+    "What to do" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Что сделать"
+          }
+        }
+      }
+    },
     "Where a meeting goes" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1929,6 +2468,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Куда попадает встреча"
+          }
+        }
+      }
+    },
+    "Who" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Исполнитель"
           }
         }
       }
@@ -2032,6 +2582,17 @@
         }
       }
     },
+    "Your tasks" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ваши задачи"
+          }
+        }
+      }
+    },
     "Your voice goes to" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2061,6 +2622,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "спросит при первой записи"
+          }
+        }
+      }
+    },
+    "line %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "реплика %@"
           }
         }
       }
@@ -2109,6 +2681,17 @@
         }
       }
     },
+    "no date was named" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "срок не назван"
+          }
+        }
+      }
+    },
     "not allowed" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2127,6 +2710,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "не найдена"
+          }
+        }
+      }
+    },
+    "not sure who" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "исполнитель неточный"
+          }
+        }
+      }
+    },
+    "overdue" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "просрочено"
           }
         }
       }

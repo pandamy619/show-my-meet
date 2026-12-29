@@ -40,11 +40,12 @@ struct Screenshots {
     ].map { TranscriptLine(id: UUID(), track: $0, phrase: TranscriptPhrase(start: $1, end: $1 + 4, text: $2)) }
 
     /// What the screens show.
-    private struct Screens {
+    struct Screens {
         let recorder: RecordingCoordinator
         let library: LibraryModel
         let transcripts: TranscriptionCenter
         let speakers: SpeakerCenter
+        let summaries: SummaryCenter
         let player: VoicePlayer
         let settings: AppSettings
         let models: ModelChoice
@@ -52,10 +53,10 @@ struct Screenshots {
         let files: RecordingFiles
 
         @MainActor
-        func page(_ meeting: Meeting) -> some View {
+        func page(_ meeting: Meeting, _ tab: MeetingPage.Tab = .transcript) -> some View {
             MeetingPage(
                 meeting: meeting, recorder: recorder, library: library, transcripts: transcripts, speakers: speakers,
-                player: player
+                summaries: summaries, player: player, line: .constant(nil), tab: tab
             )
             .foregroundStyle(Color(.Theme.textPrimary)).background(Color(.Theme.background))
         }
@@ -65,7 +66,7 @@ struct Screenshots {
         var now = Date.start
     }
 
-    private func save(_ view: some View, _ name: String, width: CGFloat, height: CGFloat? = nil) async throws {
+    func save(_ view: some View, _ name: String, width: CGFloat, height: CGFloat? = nil) async throws {
         for (theme, appearance) in [("dark", NSAppearance.Name.darkAqua), ("light", .aqua)] {
             let host = NSHostingView(rootView: view.environment(\.locale, Locale(identifier: "ru")))
             let size = NSSize(width: width, height: height ?? host.fittingSize.height)
@@ -100,7 +101,7 @@ struct Screenshots {
         let store = temporary.store
         let files = RecordingFiles(root: temporary.folder.appending(path: "Meetings"))
         let settings = AppSettings(defaults: try #require(UserDefaults(suiteName: temporary.folder.path)))
-        settings.ignoredApps = [SourceApp(bundleID: "f", name: "FaceTime"), SourceApp(bundleID: "d", name: "Discord")]
+        settings.ignoredApps = ["FaceTime", "Discord"].map { SourceApp(bundleID: $0, name: $0) }
         let models = try Self.models(in: temporary.folder)
         let library = LibraryModel(store: store, files: files)
         let transcripts = TranscriptionCenter(recognizer: nil, store: store, files: files)
@@ -108,7 +109,6 @@ struct Screenshots {
         let calls = [zoom, .telegram].map { AudioApp.fake($0, microphone: true, sound: true) }
         let world = World()
         let speakers = SpeakerCenter(model: nil, store: store, files: files, transcripts: transcripts)
-        let player = VoicePlayer(files: files)
         let recorder = RecordingCoordinator(
             services: RecordingCoordinator.Services(
                 apps: Apps(apps: calls), store: store, settings: settings, files: files,
@@ -142,11 +142,13 @@ struct Screenshots {
         try await store.addPhrases(Self.phrases, to: meeting.id)
         await transcripts.load(meeting.id)
         let screens = Screens(
-            recorder: recorder, library: library, transcripts: transcripts, speakers: speakers, player: player,
+            recorder: recorder, library: library, transcripts: transcripts, speakers: speakers,
+            summaries: SummaryCenter(store: store, models: models), player: VoicePlayer(files: files),
             settings: settings, models: models, store: store, files: files)
         try await savePages(screens, meeting: meeting, projects: [project, empty])
         try await saveSpeakers(screens)
         try await savePanels(screens, project: project)
+        try await saveSummary(screens, project: project)
     }
 
     /// Screen 11a: two voices known from an earlier meeting, one new, one that sounds like a known one.
@@ -199,7 +201,8 @@ struct Screenshots {
         let (recorder, library, speakers, player) = (on.recorder, on.library, on.speakers, on.player)
         try await save(
             MainWindow(
-                recorder: recorder, transcripts: on.transcripts, speakers: speakers, player: player, library: library),
+                recorder: recorder, transcripts: on.transcripts, speakers: speakers,
+                summaries: on.summaries, player: player, library: library),
             "window", width: 1280, height: 820)
         try await save(
             on.page(meeting),

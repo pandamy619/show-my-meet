@@ -7,16 +7,17 @@ struct TranscriptView: View {
     let speakers: SpeakerCenter
     /// Whose lines stand out.
     var highlighted: Author?
+    /// A line to show, by its time. nil once it is shown.
+    @Binding var line: TimeInterval?
+    @State private var marked: UUID?
     @State private var isFollowing = true
-    @State private var position = ScrollPosition(edge: .bottom)
+    @State private var position = ScrollPosition(idType: UUID.self, edge: .bottom)
 
     var body: some View {
         let lines = transcripts.lines[meeting.id] ?? []
         let drafts = (transcripts.drafts[meeting.id] ?? [:]).sorted { $0.value.start < $1.value.start }
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Text("Transcript").font(.title3.bold())
-                Spacer()
                 if speakers.running.contains(meeting.id) {
                     ProgressView().controlSize(.small)
                     Text("Telling the speakers apart").foregroundStyle(Color(.Theme.textSecondary))
@@ -26,7 +27,6 @@ struct TranscriptView: View {
                 }
             }
             .padding(.bottom, 8)
-            Divider().overlay(Color(.Theme.separator))
             if lines.isEmpty, drafts.isEmpty {
                 emptyText.foregroundStyle(Color(.Theme.textSecondary)).padding(.top, 16)
                 Spacer()
@@ -40,6 +40,7 @@ struct TranscriptView: View {
                             row(TranscriptLine(track: track, phrase: phrase), isDraft: true)
                         }
                     }
+                    .scrollTargetLayout()
                 }
                 .scrollPosition($position)
                 .defaultScrollAnchor(isRunning ? .bottom : .top, for: .initialOffset)
@@ -68,12 +69,37 @@ struct TranscriptView: View {
             }
         }
         .task(id: meeting.id) { await transcripts.load(meeting.id) }
+        .task(id: Target(line: line, isLoaded: !lines.isEmpty)) { await showLine(in: lines) }
+        .task(id: marked) {
+            // Long enough to find it with the eyes.
+            try? await Task.sleep(for: .seconds(4))
+            if !Task.isCancelled {
+                marked = nil
+            }
+        }
+    }
+
+    private struct Target: Equatable {
+        let line: TimeInterval?
+        let isLoaded: Bool
+    }
+
+    private func showLine(in lines: [TranscriptLine]) async {
+        guard let line, let found = lines.last(where: { $0.phrase.start <= line + 0.01 }) ?? lines.first else {
+            return
+        }
+        // The list has to be laid out before it can scroll.
+        try? await Task.sleep(for: .milliseconds(100))
+        isFollowing = false
+        position.scrollTo(id: found.id, anchor: .center)
+        marked = found.id
+        self.line = nil
     }
 
     private func row(_ line: TranscriptLine, isDraft: Bool = false) -> some View {
         TranscriptRow(
             line: line, meeting: meeting, speakers: speakers, isDraft: isDraft,
-            isHighlighted: line.author == highlighted)
+            isHighlighted: line.author == highlighted || line.id == marked)
     }
 
     private func warning(_ text: LocalizedStringKey) -> some View {

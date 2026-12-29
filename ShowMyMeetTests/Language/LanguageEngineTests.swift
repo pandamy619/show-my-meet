@@ -53,6 +53,31 @@ import Testing
         #expect(answer.text == "да")
     }
 
+    /// The model goes on from what it has read already. The answers must be those of a fresh one.
+    @Test func answersTheSameWhenItKnowsTheText() async throws {
+        let text = String(repeating: "слово ", count: 60)
+        let form = #"root ::= [а-я]{4}"#
+        let requests = ["Первый вопрос", "Другой вопрос", "Первый вопрос"].map {
+            LanguageRequest(instructions: "Ответь", text: text, question: $0, grammar: form, longestAnswer: 20)
+        }
+        var fresh: [LanguageAnswer] = []
+        for request in requests {
+            fresh.append(try await withEngine { try await $0.answer(request) })
+        }
+        let (going, afterError) = try await withEngine { engine in
+            var going: [LanguageAnswer] = []
+            for request in requests {
+                going.append(try await engine.answer(request))
+            }
+            var broken = requests[1]
+            broken.grammar = "root ::= ("
+            await #expect(throws: LanguageModelError.brokenGrammar) { try await engine.answer(broken) }
+            return (going, try await engine.answer(requests[0]))
+        }
+        #expect(going == fresh)
+        #expect(afterError == fresh[0])
+    }
+
     @Test func refusesATextThatDoesNotFit() async throws {
         let request = LanguageRequest(instructions: "", text: String(repeating: "a", count: 3000), longestAnswer: 48)
         await #expect {

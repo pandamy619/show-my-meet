@@ -20,13 +20,17 @@ final class SpeakerCenter: TranscriptObserver {
     private var live: [UUID: LiveSpeakers] = [:]
 
     @ObservationIgnored private let model: (any VoiceAnalyzing)?
-    @ObservationIgnored private let store: LibraryStore
+    @ObservationIgnored let store: LibraryStore
     @ObservationIgnored private let files: RecordingFiles
     @ObservationIgnored private let transcripts: TranscriptionCenter
     @ObservationIgnored private let wait: @Sendable () async throws -> Void
     @ObservationIgnored private var followers: [UUID: Follower] = [:]
     /// Called when a change of the owner could not be saved.
     @ObservationIgnored var onFailure: @MainActor (any Error) -> Void = { _ in }
+    /// Called when a meeting has its final text and speakers.
+    @ObservationIgnored var onSettled: @MainActor (UUID) async -> Void = { _ in }
+    /// Called after the owner changed something about speakers.
+    @ObservationIgnored var onChange: @MainActor () async -> Void = {}
 
     private struct Follower {
         let voices: TrackVoices
@@ -90,39 +94,9 @@ final class SpeakerCenter: TranscriptObserver {
         }
     }
 
-    // MARK: Changes
-
-    func name(_ speaker: Speaker, _ name: String, remembersVoice: Bool, in meeting: UUID) async {
-        await change(meeting) {
-            try await self.store.nameSpeaker(speaker.id, name, remembersVoice: remembersVoice)
-        }
-    }
-
-    func removeName(of speaker: Speaker, in meeting: UUID) async {
-        await change(meeting) { try await self.store.removeName(of: speaker.id) }
-    }
-
-    func merge(_ speaker: Speaker, into other: Speaker, in meeting: UUID) async {
-        await change(meeting) { try await self.store.mergeSpeaker(speaker.id, into: other.id) }
-    }
-
-    func setAuthor(_ author: Author, of line: TranscriptLine, in meeting: UUID) async {
-        await change(meeting) { try await self.store.setAuthor(author, of: line.id) }
-    }
-
-    func setNewAuthor(_ name: String, of line: TranscriptLine, in meeting: UUID) async {
-        await change(meeting) { try await self.store.setNewAuthor(name, of: line.id) }
-    }
-
-    func delete(_ voice: KnownVoice) async {
-        await change(nil) { try await self.store.deleteVoice(voice.id) }
-    }
-
-    func deleteVoices(of project: UUID) async {
-        await change(nil) { try await self.store.deleteVoices(of: project) }
-    }
-
-    private func change(_ meeting: UUID?, _ body: () async throws -> Void) async {
+    /// Makes a change of the owner and shows what came of it.
+    /// - Parameter meeting: nil when it may concern every meeting.
+    func change(_ meeting: UUID?, _ body: () async throws -> Void) async {
         do {
             try await body()
         } catch {
@@ -136,6 +110,7 @@ final class SpeakerCenter: TranscriptObserver {
             await transcripts.load(meeting, again: true)
         }
         await loadVoices()
+        await onChange()
     }
 
     // MARK: Running meetings
@@ -240,6 +215,9 @@ final class SpeakerCenter: TranscriptObserver {
             await settle(meeting, follower?.voices)
         }
         live[meeting] = nil
+        if isComplete {
+            await onSettled(meeting)
+        }
     }
 
     func forget(_ meeting: UUID) {
@@ -259,6 +237,7 @@ final class SpeakerCenter: TranscriptObserver {
         await read {
             for meeting in try await self.store.meetingsWithoutSpeakers() where !self.running.contains(meeting) {
                 await self.settle(meeting, nil)
+                await self.onSettled(meeting)
             }
         }
     }

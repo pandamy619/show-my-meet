@@ -17,6 +17,9 @@
 - A name can be removed together with what the project learned of the voice, and the app asks before it gives a known name to quite another voice.
 - A speaker can be named while the call runs: click the name beside a line. The name stays with the voice and is kept when the call ends.
 - Runs a language model of a GGUF file inside the app with llama.cpp, without a network. The model, a file or one of Ollama's, is chosen in Settings and can be changed at any time.
+- Sums a meeting up after it ends: the gist, decisions, open questions and tasks, each with the line it comes from. It never runs while a call is recorded, long meetings are read in parts, and a summary can be made again.
+- Tasks can be changed, closed and dismissed, and every project has a list of the tasks of all its meetings. A new summary leaves the tasks you touched alone.
+- Exports a meeting or the tasks of a project to Markdown.
 
 ### Fixed
 

@@ -1,12 +1,22 @@
 import SwiftUI
 
 struct MeetingPage: View {
+    enum Tab: CaseIterable {
+        case transcript, summary, tasks
+    }
+
     let meeting: Meeting
     let recorder: RecordingCoordinator
     let library: LibraryModel
     let transcripts: TranscriptionCenter
     let speakers: SpeakerCenter
+    let summaries: SummaryCenter
     let player: VoicePlayer
+    /// A line to show in the transcript, by its time. nil once it is shown.
+    @Binding var line: TimeInterval?
+    @State var tab = Tab.transcript
+    @State private var asksAgain = false
+    @State private var export: MarkdownFile?
     @State private var saved: MeetingLevels?
     @State private var title = ""
     @State private var isRenaming = false
@@ -17,40 +27,7 @@ struct MeetingPage: View {
     var body: some View {
         let recording = recorder.recordings.first { $0.id == meeting.id }
         VStack(alignment: .leading, spacing: 18) {
-            PageHeader(title: meeting.title, subtitle: subtitle) {
-                HStack(spacing: 8) {
-                    if let recording {
-                        Button {
-                            Task { await recorder.stop(meeting.id) }
-                        } label: {
-                            Label {
-                                Text("Stop \(MeetingClock.text(recorder.now.timeIntervalSince(recording.startedAt)))")
-                                    .monospacedDigit()
-                            } icon: {
-                                Image(systemName: "stop.fill")
-                            }
-                        }
-                        .buttonStyle(.stop)
-                    } else {
-                        MeetingLength(meeting: meeting).frame(minHeight: 32)
-                    }
-                    if hasSpeakers, !isWide {
-                        Button("Speakers") { showsSpeakers = true }.buttonStyle(.regular)
-                            .popover(isPresented: $showsSpeakers) { speakerPanel.frame(width: 320) }
-                    }
-                    Menu {
-                        Button("Rename…") {
-                            title = meeting.title
-                            isRenaming = true
-                        }
-                        MeetingActions(meeting: meeting, library: library)
-                    } label: {
-                        Image(systemName: "ellipsis")
-                    }
-                    .menuStyle(.button).buttonStyle(.regular).menuIndicator(.hidden).fixedSize()
-                    .accessibilityLabel(Text("More"))
-                }
-            }
+            PageHeader(title: meeting.title, subtitle: subtitle) { actions(recording) }
             if let question = recorder.questions.first(where: { $0.meetingID == meeting.id }) {
                 KeepQuestion(question: question, recorder: recorder, library: library)
                     .padding(16).frame(maxWidth: 420, alignment: .leading)
@@ -68,25 +45,16 @@ struct MeetingPage: View {
             if recording != nil, recorder.recordings.count > 1 {
                 SpeakingPicker(recorder: recorder).frame(maxWidth: 420)
             }
-            HStack(alignment: .top, spacing: 20) {
-                TranscriptView(
-                    meeting: meeting, transcripts: transcripts, speakers: speakers,
-                    highlighted: speaker.map { .speaker($0) })
-                if hasSpeakers, isWide {
-                    speakerPanel.frame(width: 320)
-                }
-            }
-            if hasSpeakers {
-                Text(
-                    """
-                    A name applies to all lines of a speaker. To give one line to someone else, click the name \
-                    beside it.
-                    """
-                )
-                .font(.callout).foregroundStyle(Color(.Theme.textSecondary))
-            } else if hasLiveSpeakers {
-                Text("To name a speaker, click “Speaker 1” or another name beside a line.")
-                    .font(.callout).foregroundStyle(Color(.Theme.textSecondary))
+            tabs
+            switch tab {
+            case .transcript: transcript
+            case .summary where recording != nil, .tasks where recording != nil:
+                Text("It appears after the meeting").foregroundStyle(Color(.Theme.textSecondary))
+                Spacer()
+            case .summary:
+                SummaryView(meeting: meeting, summaries: summaries, speakers: speakers, isWide: isWide) { line = $0 }
+            case .tasks:
+                MeetingTasks(meeting: meeting, summaries: summaries, speakers: speakers) { line = $0 }
             }
         }
         .padding(.horizontal, 20).padding(.top, 18).padding(.bottom, 20)
@@ -95,14 +63,146 @@ struct MeetingPage: View {
         } action: {
             isWide = $0
         }
-        .task(id: meeting.id) { await speakers.load(meeting.id) }
+        .onChange(of: line) { if line != nil { tab = .transcript } }
+        .task(id: meeting.id) {
+            await speakers.load(meeting.id)
+            await summaries.load(meeting.id)
+        }
         .task(id: meeting.status) { saved = await library.levels(of: meeting) }
         .alert("Rename Meeting", isPresented: $isRenaming) {
             TextField("Name", text: $title)
             Button("Rename") { Task { await library.rename(meeting, to: title) } }
             Button("Cancel", role: .cancel) {}
         }
+        .confirmationDialog("Make the summary again?", isPresented: $asksAgain) {
+            Button("Make Again") { Task { await summaries.make(meeting.id) } }
+        } message: {
+            Text("The text and the tasks are replaced. Tasks you changed, closed or dismissed stay as they are.")
+        }
         .deletesMeetings(library)
+        .exportsMarkdown($export, library)
+    }
+
+    private func actions(_ recording: ActiveRecording?) -> some View {
+        HStack(spacing: 8) {
+            if let recording {
+                Button {
+                    Task { await recorder.stop(meeting.id) }
+                } label: {
+                    Label {
+                        Text("Stop \(MeetingClock.text(recorder.now.timeIntervalSince(recording.startedAt)))")
+                            .monospacedDigit()
+                    } icon: {
+                        Image(systemName: "stop.fill")
+                    }
+                }
+                .buttonStyle(.stop)
+            } else {
+                MeetingLength(meeting: meeting).frame(minHeight: 32)
+            }
+            if tab == .summary, canMakeAgain {
+                Button("Make Again", systemImage: "arrow.clockwise") { asksAgain = true }.buttonStyle(.regular)
+            }
+            if tab == .transcript, hasSpeakers, !isWide {
+                Button("Speakers") { showsSpeakers = true }.buttonStyle(.regular)
+                    .popover(isPresented: $showsSpeakers) { speakerPanel.frame(width: 320) }
+            }
+            if tab == .summary, summaries.summaries[meeting.id] != nil {
+                Button("Export to Markdown…", systemImage: "square.and.arrow.up", action: exportMeeting)
+                    .buttonStyle(.main)
+            }
+            Menu {
+                Button("Rename…") {
+                    title = meeting.title
+                    isRenaming = true
+                }
+                Button("Export to Markdown…", action: exportMeeting).disabled(recording != nil)
+                MeetingActions(meeting: meeting, library: library)
+            } label: {
+                Image(systemName: "ellipsis")
+            }
+            .menuStyle(.button).buttonStyle(.regular).menuIndicator(.hidden).fixedSize()
+            .accessibilityLabel(Text("More"))
+        }
+    }
+
+    private var canMakeAgain: Bool {
+        summaries.summaries[meeting.id] != nil && summaries.work[meeting.id] == nil && summaries.models.selected != nil
+    }
+
+    private func exportMeeting() {
+        Task {
+            await transcripts.load(meeting.id)
+            export = MarkdownFile(
+                name: MarkdownExport.fileName(meeting.title, on: meeting.startedAt),
+                text: MarkdownExport.meeting(
+                    MeetingContent(
+                        meeting: meeting, project: projectName, speakers: speakers.speakers[meeting.id] ?? [],
+                        summary: summaries.summaries[meeting.id], tasks: summaries.tasks(of: meeting.id),
+                        lines: transcripts.lines[meeting.id] ?? [])))
+        }
+    }
+
+    private var tabs: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 28) {
+                ForEach(Tab.allCases, id: \.self) { item in
+                    Button {
+                        tab = item
+                    } label: {
+                        VStack(spacing: 9) {
+                            tabTitle(item)
+                                .foregroundStyle(Color(tab == item ? .Theme.textPrimary : .Theme.textSecondary))
+                            Rectangle().fill(tab == item ? Color(.Theme.textPrimary) : .clear).frame(height: 2)
+                        }
+                        .fixedSize().contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(tab == item ? .isSelected : [])
+                }
+                Spacer()
+            }
+            Divider().overlay(Color(.Theme.separator))
+        }
+    }
+
+    @ViewBuilder private func tabTitle(_ item: Tab) -> some View {
+        let weight: Font.Weight = tab == item ? .semibold : .regular
+        switch item {
+        case .transcript: Text("Transcript").fontWeight(weight)
+        case .summary: Text("Summary").fontWeight(weight)
+        case .tasks:
+            let open = summaries.tasks(of: meeting.id).count { $0.status == .open }
+            HStack(spacing: 6) {
+                Text("Tasks").fontWeight(weight)
+                if open > 0 {
+                    Text(verbatim: "\(open)").monospacedDigit()
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private var transcript: some View {
+        HStack(alignment: .top, spacing: 20) {
+            TranscriptView(
+                meeting: meeting, transcripts: transcripts, speakers: speakers,
+                highlighted: speaker.map { .speaker($0) }, line: $line)
+            if hasSpeakers, isWide {
+                speakerPanel.frame(width: 320)
+            }
+        }
+        if hasSpeakers {
+            Text(
+                """
+                A name applies to all lines of a speaker. To give one line to someone else, click the name \
+                beside it.
+                """
+            )
+            .font(.callout).foregroundStyle(Color(.Theme.textSecondary))
+        } else if hasLiveSpeakers {
+            Text("To name a speaker, click “Speaker 1” or another name beside a line.")
+                .font(.callout).foregroundStyle(Color(.Theme.textSecondary))
+        }
     }
 
     /// Only once the meeting is over: until then speakers are preliminary.

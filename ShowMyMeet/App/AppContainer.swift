@@ -10,6 +10,7 @@ final class AppContainer {
     let models = ModelChoice(defaults: .standard)
     let transcripts: TranscriptionCenter
     let speakers: SpeakerCenter
+    let summaries: SummaryCenter
     let player: VoicePlayer
     private let store: LibraryStore
     private let windowPrivacy: WindowPrivacy
@@ -27,8 +28,15 @@ final class AppContainer {
         speakers = SpeakerCenter(
             model: VoiceModel(bundle: .main), store: store, files: files, transcripts: transcripts)
         speakers.onFailure = { library.fail($0) }
+        let summaries = SummaryCenter(store: store, models: models)
+        summaries.onFailure = { library.fail($0) }
+        speakers.onSettled = { await summaries.meetingSettled($0) }
+        speakers.onChange = { await summaries.loadTasks() }
         player = VoicePlayer(files: files)
-        library.onDelete = { transcripts.forget($0) }
+        library.onDelete = {
+            transcripts.forget($0)
+            summaries.forget($0)
+        }
         recorder = RecordingCoordinator(
             services: RecordingCoordinator.Services(
                 apps: SystemAudioApps(), store: store, settings: settings, files: files, microphone: microphone,
@@ -41,12 +49,14 @@ final class AppContainer {
                 frontmostApp: { NSWorkspace.shared.frontmostApplication?.bundleURL?.path },
                 now: { Date() }))
         recorder.onLibraryChange = { await library.reload() }
+        summaries.isBusy = { [recorder] in !recorder.recordings.isEmpty }
         let windowPrivacy = WindowPrivacy(hidesWindows: settings.hidesWindows)
         settings.onHidesWindowsChange = { windowPrivacy.hidesWindows = $0 }
         self.windowPrivacy = windowPrivacy
         self.store = store
         self.library = library
         self.transcripts = transcripts
+        self.summaries = summaries
     }
 
     func run() async {
@@ -70,6 +80,7 @@ final class AppContainer {
         await speakers.loadVoices()
         await transcripts.finishOld()
         await speakers.finishOld()
+        await summaries.finishOld()
         await transcripts.renewOld()
     }
 }

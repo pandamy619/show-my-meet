@@ -179,6 +179,9 @@ extension LibraryStore {
             for phrase in from.phrases {
                 phrase.speaker = into
             }
+            for task in from.tasks {
+                task.speaker = into
+            }
             if let project {
                 learn(into, for: project, in: context)
             }

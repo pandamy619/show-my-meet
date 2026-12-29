@@ -7,6 +7,7 @@ enum LibraryError: Error, Equatable {
     case inboxCannotChange
     case speakerNotFound
     case phraseNotFound
+    case taskNotFound
     case emptyName
 }
 

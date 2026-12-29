@@ -8,7 +8,7 @@ enum LibrarySchemaV1: VersionedSchema {
     static var models: [any PersistentModel.Type] {
         [
             ProjectRecord.self, RoutingRuleRecord.self, MeetingRecord.self, PhraseRecord.self,
-            SpeakerRecord.self, VoiceRecord.self,
+            SpeakerRecord.self, VoiceRecord.self, TaskRecord.self,
         ]
     }
 
@@ -73,6 +73,11 @@ enum LibrarySchemaV1: VersionedSchema {
         /// `[GivenName]` as JSON while the meeting runs, nil once its speakers have the names. Added after the
         /// first build.
         var givenNames: Data?
+        /// `MeetingSummary` as JSON, nil until there is one. Added after the first build, as everything about tasks.
+        var summary: Data?
+        /// The summary is to be made, now or after the next launch.
+        var awaitsSummary: Bool = false
+        @Relationship(deleteRule: .cascade, inverse: \TaskRecord.meeting) var tasks: [TaskRecord] = []
         @Relationship(deleteRule: .cascade, inverse: \PhraseRecord.meeting) var phrases: [PhraseRecord] = []
         @Relationship(deleteRule: .cascade, inverse: \SpeakerRecord.meeting) var speakers: [SpeakerRecord] = []
         var project: ProjectRecord?
@@ -139,6 +144,7 @@ extension LibrarySchemaV1 {
         var voice: VoiceRecord?
         var meeting: MeetingRecord?
         @Relationship(deleteRule: .nullify, inverse: \PhraseRecord.speaker) var phrases: [PhraseRecord] = []
+        @Relationship(deleteRule: .nullify, inverse: \TaskRecord.speaker) var tasks: [TaskRecord] = []
 
         init(_ speaker: Speaker, voice: VoiceRecord?, meeting: MeetingRecord) {
             id = speaker.id
@@ -176,6 +182,49 @@ extension LibrarySchemaV1 {
     }
 }
 
+extension LibrarySchemaV1 {
+    /// Something to do after a meeting.
+    @Model
+    final class TaskRecord {
+        @Attribute(.unique) var id: UUID
+        var title: String
+        /// The title the model gave it: a new summary finds the same work again even if the owner put it otherwise.
+        var foundAs: String
+        var isMine: Bool
+        /// The name of whoever does it, also of a speaker, should they go. Empty for the owner and for nobody.
+        var assignee: String
+        /// Whether whoever it is said so themselves.
+        var isAssigneeSure: Bool
+        /// As it was said.
+        var dueText: String?
+        var dueDate: Date?
+        /// Where in the meeting it was said, in seconds.
+        var start: Double
+        var status: String
+        /// The owner changed it, so a new summary leaves it alone.
+        var isEdited: Bool
+        var speaker: SpeakerRecord?
+        var meeting: MeetingRecord?
+
+        init(_ task: MeetingTask, speaker: SpeakerRecord?, meeting: MeetingRecord) {
+            id = task.id
+            title = task.title
+            foundAs = task.title
+            isMine = task.assignee == .me
+            assignee = task.assignee.name
+            isAssigneeSure = task.isAssigneeSure
+            dueText = task.dueText
+            dueDate = task.dueDate
+            start = task.start
+            status = task.status.rawValue
+            isEdited = task.isEdited
+            self.speaker = speaker
+            self.meeting = meeting
+        }
+    }
+}
+
+typealias TaskRecord = LibrarySchemaV1.TaskRecord
 typealias SpeakerRecord = LibrarySchemaV1.SpeakerRecord
 typealias VoiceRecord = LibrarySchemaV1.VoiceRecord
 typealias PhraseRecord = LibrarySchemaV1.PhraseRecord
