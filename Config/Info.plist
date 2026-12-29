@@ -2,6 +2,19 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>UTExportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>com.pandamy619.ShowMyMeet.meeting</string>
+			<key>UTTypeDescription</key>
+			<string>Meeting</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+			</array>
+		</dict>
+	</array>
 	<key>NSAudioCaptureUsageDescription</key>
 	<string>Show My Meet records the sound of the app you are having a call in. The recording stays on this Mac.</string>
 	<key>NSMicrophoneUsageDescription</key>

@@ -138,6 +138,7 @@ struct KeepQuestion: View {
     let question: RecordingQuestion
     let recorder: RecordingCoordinator
     let library: LibraryModel
+    /// Picked here. nil is the project the meeting is in.
     @State private var project: UUID?
     @State private var always = false
 
@@ -152,24 +153,40 @@ struct KeepQuestion: View {
                 .fontWeight(.semibold)
                 Text("Keep the recording?").foregroundStyle(Color(.Theme.textSecondary))
             }
-            Picker("Project", selection: $project) {
+            Picker("Project", selection: Binding(get: { chosen }, set: { project = $0 })) {
                 ForEach(library.projects) { Text($0.displayName).tag(Optional($0.id)) }
             }
             Toggle("Always do this for \(question.app.name)", isOn: $always).toggleStyle(.checkbox)
             HStack(spacing: 8) {
                 Button("Keep") {
-                    guard let project = project ?? library.inboxID else {
+                    guard let chosen else {
                         return
                     }
-                    Task { await recorder.answer(question, keepIn: project, remember: always) }
+                    Task { await recorder.answer(question, keepIn: chosen, remember: always) }
                 }
                 .buttonStyle(.main)
                 Button("Do Not Record") { Task { await recorder.decline(question) } }.buttonStyle(.regular)
             }
-            Text("Without an answer the recording stays in the inbox")
+            unanswered
                 .font(.callout).foregroundStyle(Color(.Theme.textSecondary))
         }
-        .onAppear { project = library.inboxID }
+        // Moved elsewhere meanwhile: the latest choice counts.
+        .onChange(of: current) { project = nil }
+    }
+
+    /// Where the meeting is now: the owner may have moved it before answering.
+    private var current: UUID? {
+        library.meetings.first { $0.id == question.meetingID }?.projectID ?? library.inboxID
+    }
+
+    private var chosen: UUID? { project ?? current }
+
+    private var unanswered: Text {
+        if let project = library.projects.first(where: { $0.id == current }), !project.isInbox {
+            Text("Without an answer the recording stays in “\(project.displayName)”")
+        } else {
+            Text("Without an answer the recording stays in the inbox")
+        }
     }
 
     private var isOver: Bool {
@@ -195,8 +212,8 @@ private struct RecordingRow: View {
                 }
             }
             Spacer()
-            Text(verbatim: MeetingClock.text(recorder.now.timeIntervalSince(recording.startedAt)))
-                .monospacedDigit().foregroundStyle(Color(.Theme.textSecondary))
+            RecordingClock(recording: recording, recorder: recorder) { Text(verbatim: $0) }
+                .foregroundStyle(Color(.Theme.textSecondary))
             Button {
                 Task { await recorder.stop(recording.id) }
             } label: {
@@ -205,6 +222,18 @@ private struct RecordingRow: View {
             .buttonStyle(.regular)
             .accessibilityLabel(Text("Stop: \(title)"))
         }
+    }
+}
+
+/// The running time of a recording. A view of its own, so that a tick draws only the time anew and not the menus and
+/// lists around it.
+struct RecordingClock: View {
+    let recording: ActiveRecording
+    let recorder: RecordingCoordinator
+    let text: (String) -> Text
+
+    var body: some View {
+        text(MeetingClock.text(recorder.now.timeIntervalSince(recording.startedAt))).monospacedDigit()
     }
 }
 

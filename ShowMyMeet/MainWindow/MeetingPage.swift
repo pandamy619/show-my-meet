@@ -90,8 +90,7 @@ struct MeetingPage: View {
                     Task { await recorder.stop(meeting.id) }
                 } label: {
                     Label {
-                        Text("Stop \(MeetingClock.text(recorder.now.timeIntervalSince(recording.startedAt)))")
-                            .monospacedDigit()
+                        RecordingClock(recording: recording, recorder: recorder) { Text("Stop \($0)") }
                     } icon: {
                         Image(systemName: "stop.fill")
                     }
@@ -111,18 +110,14 @@ struct MeetingPage: View {
                 Button("Export to Markdown…", systemImage: "square.and.arrow.up", action: exportMeeting)
                     .buttonStyle(.main)
             }
-            Menu {
-                Button("Rename…") {
+            MeetingMenu(
+                meeting: meeting, library: library, isRecording: recording != nil,
+                rename: {
                     title = meeting.title
                     isRenaming = true
-                }
-                Button("Export to Markdown…", action: exportMeeting).disabled(recording != nil)
-                MeetingActions(meeting: meeting, library: library)
-            } label: {
-                Image(systemName: "ellipsis")
-            }
-            .menuStyle(.button).buttonStyle(.regular).menuIndicator(.hidden).fixedSize()
-            .accessibilityLabel(Text("More"))
+                }, export: exportMeeting
+            )
+            .equatable()
         }
     }
 
@@ -225,6 +220,32 @@ struct MeetingPage: View {
     private var subtitle: Text {
         let start = meeting.startedAt.formatted(.dateTime.day().month().hour().minute())
         return Text(verbatim: [projectName, meeting.app.name, start].filter { !$0.isEmpty }.joined(separator: ", "))
+    }
+}
+
+/// The page is drawn anew twice a second while it records. A menu drawn anew closes its submenu under the pointer, so
+/// this one is compared by what it shows and left alone while that is the same.
+private struct MeetingMenu: View, @MainActor Equatable {
+    let meeting: Meeting
+    let library: LibraryModel
+    let isRecording: Bool
+    let rename: () -> Void
+    let export: () -> Void
+
+    static func == (one: Self, other: Self) -> Bool {
+        one.meeting == other.meeting && one.isRecording == other.isRecording
+    }
+
+    var body: some View {
+        Menu {
+            Button("Rename…", action: rename)
+            Button("Export to Markdown…", action: export).disabled(isRecording)
+            MeetingActions(meeting: meeting, library: library)
+        } label: {
+            Image(systemName: "ellipsis")
+        }
+        .menuStyle(.button).buttonStyle(.regular).menuIndicator(.hidden).fixedSize()
+        .accessibilityLabel(Text("More"))
     }
 }
 

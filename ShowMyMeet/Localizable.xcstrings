@@ -2758,6 +2758,17 @@
         }
       }
     },
+    "Without an answer the recording stays in “%@”" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Если не ответить, запись останется в проекте «%@»"
+          }
+        }
+      }
+    },
     "Yellow" : {
       "extractionState" : "manual",
       "localizations" : {

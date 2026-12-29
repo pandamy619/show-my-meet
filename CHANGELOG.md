@@ -19,9 +19,13 @@
 - Runs a language model of a GGUF file inside the app with llama.cpp, without a network. The model, a file or one of Ollama's, is chosen in Settings and can be changed at any time.
 - Sums a meeting up after it ends: the gist, decisions, open questions and tasks, each with the line it comes from. It never runs while a call is recorded, long meetings are read in parts, and a summary can be made again.
 - Tasks can be changed, closed and dismissed, and every project has a list of the tasks of all its meetings. A new summary leaves the tasks you touched alone.
+- A meeting can be dragged onto a project in the sidebar, also while it is being recorded.
 - Exports a meeting or the tasks of a project to Markdown.
 - Downloads a language model with a button in Settings, stops and goes on where it stopped, and checks the file. Only a separate process has the network for this; the app has none.
 
 ### Fixed
 
+- The "Move to" menu of a meeting stays open and keeps its selection while the meeting is being recorded.
+- The question about a new call offers the project the meeting is in. "Keep" no longer moves it back to the inbox.
+- Meetings in the sidebar are indented under their project.
 - Libraries written by earlier builds open again.
