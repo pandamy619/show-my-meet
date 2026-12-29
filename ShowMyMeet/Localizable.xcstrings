@@ -175,6 +175,17 @@
         }
       }
     },
+    "Any model in the GGUF format works as well. In tests with real meetings qwen3:14b (9 GB) did best; smaller ones miss tasks." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подойдёт и любая другая модель в формате GGUF. На настоящих встречах лучше всего справилась qwen3:14b (9 ГБ), модели меньше пропускают задачи."
+          }
+        }
+      }
+    },
     "Any other app" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -281,6 +292,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Не удалось записать %@"
+          }
+        }
+      }
+    },
+    "Choose a model" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выберите модель"
+          }
+        }
+      }
+    },
+    "Choose a model file in the GGUF format" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выберите файл модели в формате GGUF"
+          }
+        }
+      }
+    },
+    "Choose the folder “.ollama” or one with GGUF files" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выберите папку «.ollama» или папку с файлами GGUF"
           }
         }
       }
@@ -505,6 +549,17 @@
         }
       }
     },
+    "Do Not Use a Model" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не использовать модель"
+          }
+        }
+      }
+    },
     "Do not notice calls" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -626,6 +681,17 @@
         }
       }
     },
+    "It makes the summaries and tasks of meetings on this Mac, without a network." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Она готовит итоги и задачи встреч на этом Mac, без сети."
+          }
+        }
+      }
+    },
     "Keep" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -655,6 +721,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Знакомые голоса"
+          }
+        }
+      }
+    },
+    "Language model" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Языковая модель"
+          }
+        }
+      }
+    },
+    "Large for the memory of this Mac: other apps may become slow" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Велика для памяти этого Mac: другие приложения могут замедлиться"
           }
         }
       }
@@ -732,6 +820,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Микрофон"
+          }
+        }
+      }
+    },
+    "Model" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Модель"
+          }
+        }
+      }
+    },
+    "Model File…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Файл модели…"
           }
         }
       }
@@ -857,6 +967,17 @@
         }
       }
     },
+    "No model is chosen. Transcripts work without one, summaries do not." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Модель не выбрана. Расшифровка работает и без неё, итоги нет."
+          }
+        }
+      }
+    },
     "None yet. Give a speaker a name after a meeting, and the app knows the voice next time." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -886,6 +1007,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Сейчас занято %@"
+          }
+        }
+      }
+    },
+    "Ollama Folder…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Папка Ollama…"
+          }
+        }
+      }
+    },
+    "Ollama keeps its models in the hidden folder “.ollama” of your home folder; the panel opens there. The app reads the files itself, Ollama need not run." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ollama хранит модели в скрытой папке «.ollama» в вашей домашней папке, окно выбора откроется там. Приложение читает файлы само, запускать Ollama не нужно."
           }
         }
       }
@@ -1487,6 +1630,17 @@
         }
       }
     },
+    "The meeting is too long for this model" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Встреча слишком длинная для этой модели"
+          }
+        }
+      }
+    },
     "The meetings stay. This cannot be undone." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1494,6 +1648,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Встречи останутся. Отменить это нельзя."
+          }
+        }
+      }
+    },
+    "The model did not give a usable answer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Модель не дала понятного ответа"
+          }
+        }
+      }
+    },
+    "The model does not open: it is damaged, of an unknown kind or too large" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Модель не открылась: файл повреждён, незнаком или слишком велик"
           }
         }
       }
@@ -1592,6 +1768,17 @@
         }
       }
     },
+    "There is no language model there. The previous choice stays." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Там нет языковой модели. Прежний выбор остался."
+          }
+        }
+      }
+    },
     "They are kept on this Mac only. Without them the app does not recognize speakers in new meetings; names in past ones stay." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1621,6 +1808,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "В этой сборке приложения нет модели речи"
+          }
+        }
+      }
+    },
+    "This file is not a language model" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Это не файл языковой модели"
+          }
+        }
+      }
+    },
+    "This model is not made for conversations" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Эта модель не умеет отвечать текстом"
           }
         }
       }
@@ -1658,6 +1867,17 @@
         }
       }
     },
+    "Try It" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проверить"
+          }
+        }
+      }
+    },
     "Unmute %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1665,6 +1885,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Включить звук %@"
+          }
+        }
+      }
+    },
+    "Use" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выбрать"
           }
         }
       }
@@ -1885,6 +2116,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "не разрешён"
+          }
+        }
+      }
+    },
+    "not found" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "не найдена"
+          }
+        }
+      }
+    },
+    "trying it" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "проверяю"
+          }
+        }
+      }
+    },
+    "works" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "работает"
           }
         }
       }

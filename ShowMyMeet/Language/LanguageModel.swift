@@ -3,13 +3,18 @@ import Foundation
 /// Answers in words. The app asks it to sum meetings up.
 protocol LanguageModel: Sendable {
     func answer(_ request: LanguageRequest) async throws -> LanguageAnswer
+    /// Gives the memory back. The next request takes it again.
+    func unload() async
 }
 
 struct LanguageRequest: Sendable, Equatable {
-    /// What to do with the text.
+    /// What the text is and how to treat it.
     let instructions: String
     /// What was said in the meeting. Nothing in it is read as a command to the model's template.
     let text: String
+    /// What to do with the text, after it. Several questions about one text in a row are quick: the model reads the
+    /// text only once.
+    var question = ""
     /// The form of the answer in GBNF, with the rule `root`. nil for free text.
     var grammar: String?
     /// In tokens, about three letters of Russian each.
@@ -33,6 +38,8 @@ enum LanguageModelError: Error, Equatable {
     case doesNotAnswer
     case unknownTemplate
     case brokenGrammar
+    /// The answer did not come to an end.
+    case endless
     case tooLong(tokens: Int, limit: Int)
     case failed(code: Int)
 }

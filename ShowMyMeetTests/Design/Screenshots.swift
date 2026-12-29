@@ -47,6 +47,7 @@ struct Screenshots {
         let speakers: SpeakerCenter
         let player: VoicePlayer
         let settings: AppSettings
+        let models: ModelChoice
         let store: LibraryStore
         let files: RecordingFiles
 
@@ -83,12 +84,24 @@ struct Screenshots {
         }
     }
 
+    private static func models(in folder: URL) throws -> ModelChoice {
+        let models = ModelChoice(
+            defaults: try #require(UserDefaults(suiteName: folder.path + "m")), memory: 36 << 30)
+        let ollama = folder.appending(path: ".ollama")
+        for (name, size) in [("qwen3:14b", 9_300), ("qwen3:4b", 2_500)] {
+            try FakeOllama.add(name, megabytes: size, to: ollama)
+        }
+        models.choose(ollama)
+        return models
+    }
+
     @Test func screens() async throws {
         let temporary = try TemporaryLibrary()
         let store = temporary.store
         let files = RecordingFiles(root: temporary.folder.appending(path: "Meetings"))
         let settings = AppSettings(defaults: try #require(UserDefaults(suiteName: temporary.folder.path)))
         settings.ignoredApps = [SourceApp(bundleID: "f", name: "FaceTime"), SourceApp(bundleID: "d", name: "Discord")]
+        let models = try Self.models(in: temporary.folder)
         let library = LibraryModel(store: store, files: files)
         let transcripts = TranscriptionCenter(recognizer: nil, store: store, files: files)
         let zoom = SourceApp(bundleID: "us.zoom.xos", name: "Zoom")
@@ -130,7 +143,7 @@ struct Screenshots {
         await transcripts.load(meeting.id)
         let screens = Screens(
             recorder: recorder, library: library, transcripts: transcripts, speakers: speakers, player: player,
-            settings: settings, store: store, files: files)
+            settings: settings, models: models, store: store, files: files)
         try await savePages(screens, meeting: meeting, projects: [project, empty])
         try await saveSpeakers(screens)
         try await savePanels(screens, project: project)
@@ -214,7 +227,9 @@ struct Screenshots {
             "project-settings", width: 620)
         for tab in SettingsWindow.Tab.allCases {
             try await save(
-                SettingsWindow(recorder: recorder, library: library, settings: settings, tab: tab), "settings-\(tab)",
+                SettingsWindow(
+                    recorder: recorder, library: library, settings: settings, models: on.models, tab: tab),
+                "settings-\(tab)",
                 width: 860, height: 620)
         }
         let icons = [

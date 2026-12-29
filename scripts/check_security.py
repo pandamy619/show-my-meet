@@ -69,6 +69,10 @@ APP_ENTITLEMENT_ALLOWLIST: Dict[str, object] = {
     # The microphone is the owner's side of a call; system audio of other apps comes through a Core Audio process tap,
     # which macOS asks about separately.
     "com.apple.security.device.audio-input": True,
+    # Only what the owner picks in the system's own panel: the language model to read, and the place to export a
+    # meeting to. The bookmark keeps the right to read the model after a relaunch.
+    "com.apple.security.files.user-selected.read-write": True,
+    "com.apple.security.files.bookmarks.app-scope": True,
 }
 
 # Build settings that grant file or resource access (ENABLE_*_ACCESS*, ENABLE_USER_SELECTED_FILES)
@@ -80,10 +84,12 @@ ACCESS_SETTING_ALLOWLIST: Dict[str, str] = {}
 # setting says, while the file is what Release is signed with (CODE_SIGN_INJECT_BASE_ENTITLEMENTS = NO).
 APP_ACCESS_SETTING_ALLOWLIST: Dict[str, str] = {
     "ENABLE_RESOURCE_ACCESS_AUDIO_INPUT": "YES",
+    "ENABLE_USER_SELECTED_FILES": "readwrite",
 }
 APP_ACCESS_SETTING_ENTITLEMENTS: Dict[str, Tuple[str, str]] = {
     # setting: (value that grants it, entitlement it grants)
     "ENABLE_RESOURCE_ACCESS_AUDIO_INPUT": ("YES", "com.apple.security.device.audio-input"),
+    "ENABLE_USER_SELECTED_FILES": ("readwrite", "com.apple.security.files.user-selected.read-write"),
 }
 
 # The one file that may call NSWorkspace.shared.open (see SECURITY.md): it opens System Settings at Privacy &

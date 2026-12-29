@@ -2,12 +2,13 @@ import SwiftUI
 
 struct SettingsWindow: View {
     enum Tab: CaseIterable {
-        case general, apps, status
+        case general, apps, model, status
     }
 
     let recorder: RecordingCoordinator
     let library: LibraryModel
     let settings: AppSettings
+    let models: ModelChoice
     @State var tab = Tab.general
 
     var body: some View {
@@ -35,6 +36,7 @@ struct SettingsWindow: View {
                     switch tab {
                     case .general: GeneralSettings(library: library, settings: settings) { tab = .status }
                     case .apps: AppsSettings(recorder: recorder, library: library, settings: settings)
+                    case .model: ModelSettings(models: models)
                     case .status: StatusSettings(library: library)
                     }
                 }
@@ -52,6 +54,7 @@ extension SettingsWindow.Tab {
         switch self {
         case .general: "General"
         case .apps: "Apps"
+        case .model: "Model"
         case .status: "Status"
         }
     }
@@ -60,6 +63,7 @@ extension SettingsWindow.Tab {
         switch self {
         case .general: "person"
         case .apps: "square.grid.2x2"
+        case .model: "cpu"
         case .status: "waveform.path.ecg"
         }
     }

@@ -7,6 +7,7 @@ final class AppContainer {
     let library: LibraryModel
     let recorder: RecordingCoordinator
     let settings = AppSettings(defaults: .standard)
+    let models = ModelChoice(defaults: .standard)
     let transcripts: TranscriptionCenter
     let speakers: SpeakerCenter
     let player: VoicePlayer

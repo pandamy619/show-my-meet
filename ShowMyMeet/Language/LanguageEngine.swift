@@ -11,6 +11,8 @@ actor LanguageEngine: LanguageModel {
     private let file: URL
     private let usesGPU: Bool
     private var model: LoadedModel?
+    /// Still knows the last request, for the next one that begins alike.
+    private var writer: LanguageWriter?
 
     /// - Parameter file: read when the first request comes. The app must be allowed to read it.
     init(file: URL, usesGPU: Bool = true) {
@@ -32,6 +34,7 @@ actor LanguageEngine: LanguageModel {
 
     /// Gives the memory back.
     func unload() {
+        writer = nil
         model = nil
     }
 
@@ -45,9 +48,19 @@ actor LanguageEngine: LanguageModel {
         guard prompt.count + request.longestAnswer <= model.longestContext else {
             throw LanguageModelError.tooLong(tokens: prompt.count, limit: model.longestContext - request.longestAnswer)
         }
-        let writer = try LanguageWriter(
-            model: model, length: prompt.count + request.longestAnswer, grammar: request.grammar)
-        try writer.read(prompt)
+        let length = prompt.count + request.longestAnswer
+        let writer: LanguageWriter
+        if let last = self.writer, last.length >= length {
+            writer = last
+        } else {
+            // The old one goes first, both may not fit into memory.
+            self.writer = nil
+            // With room for the next question about the same text.
+            writer = try LanguageWriter(model: model, length: min(length + 1024, model.longestContext))
+        }
+        // Not kept after an error: nobody knows then what it has read.
+        self.writer = nil
+        try writer.begin(prompt, grammar: request.grammar)
         var bytes: [UInt8] = []
         var count = 0
         var isComplete = false
@@ -62,6 +75,7 @@ actor LanguageEngine: LanguageModel {
             count += 1
             try writer.read([token])
         }
+        self.writer = writer
         return LanguageAnswer(
             text: Self.text(bytes), isComplete: isComplete, promptTokens: prompt.count,
             answerTokens: count)
@@ -188,11 +202,13 @@ private final class LanguageWriter {
     private let model: LoadedModel
     private let context: OpaquePointer
     private let batch: OpaquePointer
-    private let grammar: UnsafeMutablePointer<llama_sampler>?
-    private var position: llama_pos = 0
+    private var grammar: UnsafeMutablePointer<llama_sampler>?
+    /// In tokens.
+    let length: Int
+    /// What the model has read, its own answer included.
+    private var known: [llama_token] = []
 
-    init(model: LoadedModel, length: Int, grammar: String?) throws {
-        let form = try grammar.map(model.grammar)
+    init(model: LoadedModel, length: Int) throws {
         var parameters = llama_context_default_params()
         parameters.n_ctx = UInt32(length)
         parameters.n_batch = UInt32(Self.step)
@@ -202,18 +218,16 @@ private final class LanguageWriter {
         parameters.offload_kqv = model.usesGPU
         parameters.op_offload = model.usesGPU
         guard let context = llama_init_from_model(model.model, parameters) else {
-            llama_sampler_free(form)
             throw LanguageModelError.cannotLoad
         }
         guard let batch = llama_batch_ext_init(context) else {
             llama_free(context)
-            llama_sampler_free(form)
             throw LanguageModelError.cannotLoad
         }
         self.model = model
         self.context = context
         self.batch = batch
-        self.grammar = form
+        self.length = length
     }
 
     deinit {
@@ -222,18 +236,35 @@ private final class LanguageWriter {
         llama_sampler_free(grammar)
     }
 
+    /// Starts a new answer. What the prompt has in common with the last one is not read again.
+    func begin(_ prompt: [llama_token], grammar form: String?) throws {
+        llama_sampler_free(grammar)
+        grammar = nil
+        grammar = try form.map(model.grammar)
+        // The last token is always read: what comes next is known only right after reading.
+        var common = min(zip(prompt, known).prefix { $0 == $1 }.count, prompt.count - 1)
+        if !llama_memory_seq_rm(llama_get_memory(context), 0, llama_pos(common), -1) {
+            // Some models cannot forget a part.
+            llama_memory_clear(llama_get_memory(context), true)
+            common = 0
+        }
+        known.removeSubrange(common...)
+        try read(Array(prompt[common...]))
+    }
+
     func read(_ tokens: [llama_token]) throws {
         for start in stride(from: 0, to: tokens.count, by: Self.step) {
             try Task.checkCancellation()
             llama_batch_ext_clear(batch)
             for token in tokens[start..<min(start + Self.step, tokens.count)] {
+                var position = llama_pos(known.count)
                 let index = llama_batch_ext_add_token(batch, 0, token)
                 guard index >= 0, llama_batch_ext_set_pos(batch, index, &position),
                     llama_batch_ext_set_output_logits(batch, index, false)
                 else {
                     throw LanguageModelError.failed(code: Int(index))
                 }
-                position += 1
+                known.append(token)
             }
             if start + Self.step >= tokens.count {
                 // Only what follows the last token matters.
@@ -305,7 +336,8 @@ extension ChatPrompt {
         }
         pieces = [
             .markup(String(rendered[..<instructions.lowerBound])), .text(request.instructions),
-            .markup(String(rendered[instructions.upperBound..<text.lowerBound])), .text(request.text),
+            .markup(String(rendered[instructions.upperBound..<text.lowerBound])),
+            .text(request.text + (request.question.isEmpty ? "" : "\n\n\(request.question)")),
             .markup(ending),
         ]
     }

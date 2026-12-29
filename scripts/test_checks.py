@@ -66,7 +66,7 @@ class CheckTests(unittest.TestCase):
         self.assertError("com.apple.security.network.client")
 
     def test_other_entitlements(self):
-        for key in ("com.apple.security.files.user-selected.read-write",
+        for key in ("com.apple.security.files.downloads.read-write",
                     "com.apple.security.cs.disable-library-validation", "com.apple.security.get-task-allow"):
             with self.subTest(key):
                 self.set_entitlement(key, True)
