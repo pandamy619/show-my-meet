@@ -60,10 +60,79 @@ struct SummarizerTests {
         #expect(draft.questions.isEmpty, "these words were not said")
     }
 
-    @Test func aChatHasNoOpenQuestions() async throws {
+    @Test func theOwnersWorkIsAskedForAndComesFirst() async throws {
+        var fake = FakeSummaries()
+        fake.owned = [.init(title: "Прислать отчёт по нагрузке", due: "сегодня", lines: [3])]
+        fake.tasks = [
+            "Я": [.init(title: "Прислать отчёт о нагрузке", lines: [3])],
+            "Олег": [.init(title: "Починить авторизацию", lines: [2])],
+        ]
+        let draft = try await Summarizer(model: fake.model).summarize(Self.text())
+        #expect(draft.tasks.map(\.title) == ["Прислать отчёт по нагрузке", "Починить авторизацию"])
+        #expect(draft.tasks.first?.author == "Я")
+        #expect(draft.tasks.first?.due == "сегодня")
+    }
+
+    @Test func whoDoesATaskIsAskedAgain() async throws {
+        var fake = FakeSummaries()
+        fake.tasks = [
+            "Олег": [.init(title: "Починить авторизацию", lines: [2]), .init(title: "Прислать отчёт", lines: [3])],
+            SummaryPrompt.nobody: [.init(title: "Написать инструкцию для поддержки", lines: [5])],
+        ]
+        fake.owned = [.init(title: "Посмотреть план сервера", lines: [4])]
+        fake.assigned = ["отчёт": SummaryPrompt.owner, "план": "Олег"]
+        let tasks = try await Summarizer(model: fake.model).summarize(Self.text()).tasks
+        #expect(tasks.map(\.title).first == "Посмотреть план сервера")
+        #expect(tasks.map(\.author) == ["Я", "Олег", "Я", nil], "what the owner is asked for stays theirs")
+    }
+
+    @Test func theSameWorkInOtherWordsIsOneTask() async throws {
+        var fake = FakeSummaries()
+        fake.tasks = [
+            "Олег": [
+                .init(title: "Починить авторизацию", lines: [2]), .init(title: "Разобраться со входом", lines: [2]),
+                .init(title: "Перезапустить сервер", lines: [2]),
+            ]
+        ]
+        fake.same = ["Разобраться"]
+        let tasks = try await Summarizer(model: fake.model).summarize(Self.text()).tasks
+        #expect(tasks.map(\.title) == ["Починить авторизацию", "Перезапустить сервер"])
+    }
+
+    @Test func aTaskWithinAnotherPersonsIsKept() async throws {
+        var fake = FakeSummaries()
+        fake.owned = [.init(title: "Показать демо, если Олег подготовит данные", lines: [1])]
+        fake.tasks = [
+            "Олег": [.init(title: "Подготовить данные", lines: [2])],
+            "Я": [.init(title: "Показать демо", lines: [3])],
+        ]
+        fake.same = ["Подготовить данные"]
+        let tasks = try await Summarizer(model: fake.model).summarize(Self.text()).tasks
+        #expect(tasks.map(\.title) == ["Показать демо, если Олег подготовит данные", "Подготовить данные"])
+    }
+
+    @Test func whatIsDoneThoughtAloudOrAnsweredIsLeftOut() async throws {
+        var fake = FakeSummaries()
+        fake.tasks = ["Я": [.init(title: "Прислать отчёт", lines: [3])]]
+        fake.decisions = [
+            ("Запускаем во вторник", [4]), ("Сервер перенесём когда-нибудь", [4]), ("Нужно проверить связь", [4]),
+        ]
+        fake.questions = [("Кто напишет инструкцию для поддержки", [5]), ("Починишь авторизацию на сервере", [1])]
+        fake.refused = ["отчёт", "когда-нибудь", "Починишь"]
+        let draft = try await Summarizer(model: fake.model).summarize(Self.text())
+        #expect(draft.tasks.isEmpty)
+        #expect(draft.decisions.map(\.text) == ["Запускаем во вторник"])
+        #expect(draft.questions.map(\.text) == ["Кто напишет инструкцию для поддержки"])
+    }
+
+    @Test func aChatHasNeitherQuestionsNorTasks() async throws {
         var fake = FakeSummaries()
         fake.questions = [("Кто напишет инструкцию для поддержки", [5])]
-        #expect(try await Summarizer(model: fake.model).summarize(Self.text()).questions.isEmpty)
+        fake.owned = [.init(title: "Посмотреть на сервер", lines: [1])]
+        fake.tasks = [SummaryPrompt.nobody: [.init(title: "Уточнить, кто играет", lines: [5])]]
+        let draft = try await Summarizer(model: fake.model).summarize(Self.text())
+        #expect(draft.questions.isEmpty)
+        #expect(draft.tasks.isEmpty, "nobody who spoke has anything to do")
     }
 
     @Test func aLongMeetingIsReadInPartsAndSummedUpOnce() async throws {
@@ -76,9 +145,10 @@ struct SummarizerTests {
         let draft = try await Summarizer(model: model).summarize(Self.text(lines)) { _ in await steps.add() }
         #expect(draft.tasks.count == 1, "the same task in several parts is one")
         #expect(model.requests.count { $0.instructions == SummaryPrompt.people } > 2)
-        let gists = model.requests.filter { $0.question == SummaryPrompt.gist }
-        #expect(gists.count == 1)
-        #expect(gists.first?.text.contains("Олег говорит") == true, "made of the notes of all parts")
+        let notes = model.requests.count { $0.question == SummaryPrompt.partGist }
+        #expect(notes > 2)
+        let gists = model.requests.filter { $0.question == SummaryPrompt.wholeGist }
+        #expect(gists.map(\.text) == [String(repeating: "Суть.\n", count: notes) + "Задача: Починить авторизацию"])
         #expect(await steps.count > 3)
     }
 
@@ -96,7 +166,9 @@ struct SummarizerTests {
         let engine = LanguageEngine(file: url, usesGPU: false)
         for form in [
             SummaryPrompt.peopleForm(["Я", "Олег \"Кот\" \\ Иванов"]), SummaryPrompt.outcomeForm,
-            SummaryPrompt.checkForm, SummaryPrompt.gistForm,
+            SummaryPrompt.ownedForm, SummaryPrompt.checkTasksForm(["Раз \"два\"", "Три"], ["Я", "Олег"]),
+            SummaryPrompt.checkDecisionsForm(["Раз"]), SummaryPrompt.checkQuestionsForm(["Раз"]), SummaryPrompt.yesOrNo,
+            SummaryPrompt.gistForm,
         ] {
             _ = try await engine.answer(
                 LanguageRequest(instructions: "", text: "", grammar: form, longestAnswer: 60))

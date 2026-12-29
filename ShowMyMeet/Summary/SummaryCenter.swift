@@ -276,7 +276,7 @@ private struct SummarySource: Sendable {
             let assignee: Assignee =
                 if task.author == SummaryText.me {
                     .me
-                } else if let speaker = speakers[task.author] {
+                } else if let speaker = task.author.flatMap({ speakers[$0] }) {
                     .speaker(speaker.id, name: speaker.displayName)
                 } else {
                     .nobody

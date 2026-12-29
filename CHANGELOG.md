@@ -30,6 +30,10 @@
 - A recorded meeting can be listened to: from any place of its strip, from any line, or one line alone, to hear whose voice it is.
 - The sound of meetings can be deleted by itself after a number of days. The text, speakers and tasks stay.
 
+### Changed
+
+- A summary leaves out what was done, told or only thought aloud in the call itself, and the same work in other words. It asks separately what you were asked to do, says when nobody was named for a task, and does not take a task for a decision.
+
 ### Fixed
 
 - The "Move to" menu of a meeting stays open and keeps its selection while the meeting is being recorded.

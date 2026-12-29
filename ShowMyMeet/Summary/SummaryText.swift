@@ -60,13 +60,6 @@ struct SummaryText: Sendable, Equatable {
         }.joined(separator: "\n")
     }
 
-    /// The places around some remarks. What lies between places far apart is not among them.
-    func around(_ remarks: [Int], before: Int, after: Int) -> [Int] {
-        self.remarks.indices.filter { index in
-            remarks.contains { index >= $0 - before && index <= $0 + after }
-        }
-    }
-
     /// Ranges of about the same length, at most `letters` letters. Each begins with the last remarks of the one
     /// before: what is agreed on is
     /// often said across a border.

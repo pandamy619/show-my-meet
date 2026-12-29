@@ -49,11 +49,6 @@ struct SummaryTextTests {
         #expect(text([]).parts(letters: 100, overlap: 4).isEmpty)
     }
 
-    @Test func showsThePlacesAroundRemarks() {
-        let read = text((0..<20).map { Self.line($0 % 2 == 0 ? .me : .speaker(oleg), Double($0) * 20, "Раз два") })
-        #expect(read.around([0, 10], before: 1, after: 2) == [0, 1, 2, 9, 10, 11, 12])
-    }
-
     @Test func findsWordsInOtherForms() {
         #expect("Создать скрипт для проверки слоёв".isAlike("Создание скрипта, проверка слоев"))
         #expect(!"Создать скрипт".isAlike("Завершить работу над кнопками"))
