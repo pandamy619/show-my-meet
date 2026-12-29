@@ -1,8 +1,9 @@
 import SwiftUI
 
-/// All tasks of a project, from all its meetings.
+/// All tasks of a project, from all its meetings, or of every project.
 struct TasksPage: View {
-    let project: Project
+    /// nil: every project.
+    let project: Project?
     let library: LibraryModel
     let summaries: SummaryCenter
     let speakers: SpeakerCenter
@@ -12,21 +13,25 @@ struct TasksPage: View {
     @State private var export: MarkdownFile?
 
     var body: some View {
-        let meetings = library.meetings(in: project.id)
+        let meetings = project.map { library.meetings(in: $0.id) } ?? library.meetings
+        let name = project?.displayName ?? String(localized: "All projects")
         let all = summaries.tasks(in: meetings)
         let shown = all.filter(filter.allows).sorted(by: MeetingTask.order)
         VStack(alignment: .leading, spacing: 18) {
             PageHeader {
-                Text("Tasks")
+                Text(project == nil ? "All Tasks" : "Tasks")
             } subtitle: {
-                Text("\(project.displayName), from all meetings")
+                Text("\(name), from all meetings")
             } actions: {
                 Button("Export to Markdown…", systemImage: "square.and.arrow.up") {
-                    let titles = Dictionary(uniqueKeysWithValues: meetings.map { ($0.id, $0.title) })
-                    let name = "\(String(localized: "Tasks")) \(project.displayName)"
+                    let titles = meetings.map { meeting in
+                        let place = [projectName(of: meeting), meeting.title].compactMap(\.self)
+                        return (meeting.id, place.joined(separator: ", "))
+                    }
                     export = MarkdownFile(
-                        name: MarkdownExport.fileName(name),
-                        text: MarkdownExport.tasks(shown, project: project.displayName, titles: titles))
+                        name: MarkdownExport.fileName("\(String(localized: "Tasks")) \(name)"),
+                        text: MarkdownExport.tasks(
+                            shown, project: name, titles: Dictionary(uniqueKeysWithValues: titles)))
                 }
                 .buttonStyle(.regular).disabled(shown.isEmpty)
                 .help(Text("Saves the tasks that are shown"))
@@ -47,9 +52,10 @@ struct TasksPage: View {
                         .foregroundStyle(Color(.Theme.textSecondary)).padding(.bottom, 10)
                         ForEach(shown) { task in
                             Divider().overlay(Color(.Theme.separator))
+                            let meeting = meetings.first { $0.id == task.meetingID }
                             TaskTableRow(
-                                task: task, meeting: meetings.first { $0.id == task.meetingID }, summaries: summaries,
-                                speakers: speakers, show: show)
+                                task: task, meeting: meeting, project: meeting.flatMap(projectName),
+                                summaries: summaries, speakers: speakers, show: show)
                         }
                     }
                     .padding(.horizontal, 12)
@@ -57,8 +63,13 @@ struct TasksPage: View {
             }
         }
         .padding(.horizontal, 20).padding(.top, 18).padding(.bottom, 20)
-        .task(id: project.id) { await summaries.loadTasks() }
+        .task(id: project?.id) { await summaries.loadTasks() }
         .exportsMarkdown($export, library)
+    }
+
+    /// Tells the projects apart where the tasks are of all of them.
+    private func projectName(of meeting: Meeting) -> String? {
+        project == nil ? library.projects.first { $0.id == meeting.projectID }?.displayName : nil
     }
 
     private func filters(_ all: [MeetingTask]) -> some View {
@@ -116,6 +127,8 @@ extension SummaryCenter {
 private struct TaskTableRow: View {
     let task: MeetingTask
     let meeting: Meeting?
+    /// The name of the project, where it is not clear.
+    let project: String?
     let summaries: SummaryCenter
     let speakers: SpeakerCenter
     let show: (TimeInterval, _ meeting: UUID) -> Void
@@ -133,13 +146,18 @@ private struct TaskTableRow: View {
             due
             VStack(alignment: .leading, spacing: 4) {
                 Text(verbatim: meeting?.title ?? "").lineLimit(1)
-                Button {
-                    show(task.start, task.meetingID)
-                } label: {
-                    Text("line \(MeetingClock.text(task.start))").monospacedDigit().foregroundStyle(
-                        Color(.Theme.others))
+                HStack(spacing: 8) {
+                    Button {
+                        show(task.start, task.meetingID)
+                    } label: {
+                        Text("line \(MeetingClock.text(task.start))").monospacedDigit().foregroundStyle(
+                            Color(.Theme.others))
+                    }
+                    .buttonStyle(.plain).fixedSize()
+                    if let project {
+                        Text(verbatim: project).lineLimit(1).foregroundStyle(Color(.Theme.textSecondary))
+                    }
                 }
-                .buttonStyle(.plain)
             }
             .frame(maxWidth: 220, alignment: .leading)
         }

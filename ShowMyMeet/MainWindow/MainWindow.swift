@@ -5,6 +5,7 @@ struct MainWindow: View {
         case project(UUID)
         case meeting(UUID)
         case tasks(UUID)
+        case allTasks
     }
 
     static let id = "main"
@@ -55,6 +56,8 @@ struct MainWindow: View {
                     project: project, library: library, summaries: summaries, speakers: speakers, show: showLine
                 ).id(id)
             }
+        case .allTasks:
+            TasksPage(project: nil, library: library, summaries: summaries, speakers: speakers, show: showLine)
         case nil:
             projectPage(library.inboxID)
         }

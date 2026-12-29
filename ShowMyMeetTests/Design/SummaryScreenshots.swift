@@ -4,7 +4,7 @@ import Testing
 @testable import ShowMyMeet
 
 extension Screenshots {
-    /// Screens 2, 3 and 15d.
+    /// Screens 2, 3 (of a project and of all) and 15d.
     func saveSummary(_ on: Screens, project: Project) async throws {
         let (store, summaries) = (on.store, on.summaries)
         let ended = on.library.meetings.filter { $0.status == .completed }
@@ -41,10 +41,12 @@ extension Screenshots {
         ] {
             try await save(on.page(page, tab), name, width: width, height: 760)
         }
-        try await save(
-            MainWindow(
-                recorder: on.recorder, transcripts: on.transcripts, speakers: on.speakers, summaries: summaries,
-                player: on.player, library: on.library, page: .tasks(project.id)), "tasks", width: 1280, height: 820)
+        for (page, name) in [(MainWindow.Page.tasks(project.id), "tasks"), (.allTasks, "all-tasks")] {
+            try await save(
+                MainWindow(
+                    recorder: on.recorder, transcripts: on.transcripts, speakers: on.speakers, summaries: summaries,
+                    player: on.player, library: on.library, page: page), name, width: 1280, height: 820)
+        }
         try await save(
             TaskEditor(task: tasks[2], people: TaskPeople(meeting, on.speakers)) { _ in }
                 .background(Color(.Theme.background)), "task-editor", width: 380)

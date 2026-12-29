@@ -208,6 +208,28 @@
         }
       }
     },
+    "All projects" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Все проекты"
+          }
+        }
+      }
+    },
+    "All Tasks" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Все задачи"
+          }
+        }
+      }
+    },
     "Also %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1183,6 +1205,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Я"
+          }
+        }
+      }
+    },
+    "Meetings" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Встречи"
           }
         }
       }

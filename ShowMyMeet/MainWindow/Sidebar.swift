@@ -16,7 +16,11 @@ struct Sidebar: View {
     private static let nesting: CGFloat = 32
 
     var body: some View {
+        let tasks = summaries.tasks(in: library.meetings)
         List(selection: $page) {
+            if !tasks.isEmpty {
+                tasksRow("All Tasks", tasks).tag(MainWindow.Page.allTasks)
+            }
             if !recorder.recordings.isEmpty {
                 Section("Happening now") {
                     ForEach(recorder.recordings) { recording in
@@ -55,6 +59,10 @@ struct Sidebar: View {
         }
     }
 
+    private func tasksRow(_ title: LocalizedStringKey, _ tasks: [MeetingTask]) -> some View {
+        Label(title, systemImage: "checkmark.square").badge(tasks.count { $0.status == .open })
+    }
+
     private func nowRow(_ recording: ActiveRecording) -> some View {
         HStack(spacing: 8) {
             Circle().fill(Color(.Theme.alert)).frame(width: 8, height: 8).accessibilityLabel(Text("Recording"))
@@ -84,10 +92,16 @@ struct Sidebar: View {
             ) {
                 let tasks = summaries.tasks(in: meetings)
                 if !tasks.isEmpty {
-                    Label("Tasks", systemImage: "checkmark.square").badge(tasks.count { $0.status == .open })
+                    tasksRow("Tasks", tasks)
                         .padding(.leading, Self.nesting)
                         .modifier(DropTarget(project: project.id, library: library, target: $target))
                         .tag(MainWindow.Page.tasks(project.id))
+                    // The tasks are of all the meetings below, not one more of them.
+                    Text("Meetings").font(.callout).foregroundStyle(Color(.Theme.textSecondary))
+                        .accessibilityAddTraits(.isHeader)
+                        .padding(.leading, Self.nesting)
+                        .modifier(DropTarget(project: project.id, library: library, target: $target))
+                        .selectionDisabled()
                 }
                 ForEach(meetings) { meeting in
                     HStack {
