@@ -109,7 +109,7 @@ private struct TranscriptRow: View {
                 .monospacedDigit().foregroundStyle(Color(.Theme.textSecondary)).frame(width: 52, alignment: .leading)
             AuthorName(
                 line: line, meeting: meeting, speakers: speakers,
-                canChange: speakers.speakers[meeting.id]?.isEmpty == false
+                canChange: speakers.speakers[meeting.id]?.isEmpty == false, isDraft: isDraft
             )
             .frame(width: 100, alignment: .leading)
             Text(verbatim: line.phrase.text)

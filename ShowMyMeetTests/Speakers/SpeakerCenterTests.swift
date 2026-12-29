@@ -65,6 +65,59 @@ struct SpeakerCenterTests {
         #expect(try await store.meetingsWithoutSpeakers().isEmpty)
     }
 
+    @Test func aNameGivenWhileTheMeetingRunsStays() async throws {
+        let id = try await record(talk)
+        let project = try await store.meetings().first?.projectID
+        let (transcripts, speakers) = centers()
+        transcripts.recordingStarted(id)
+        while names(speakers, transcripts, id).filter({ $0 != "-" }).count < 8 {
+            await Task.yield()
+        }
+        let lines = try #require(transcripts.lines[id]).filter { $0.track == .app }
+        #expect(speakers.canNameLive(lines[4], in: id))
+        await speakers.nameLive(" Олег ", lines[4], in: id)
+        #expect(
+            names(speakers, transcripts, id).prefix(5) == ["Speaker 1", "Speaker 1", "Speaker 1", "Speaker 1", "Олег"])
+        #expect(try await store.givenNames(of: id).map(\.name) == ["Олег"])
+        #expect(speakers.liveCandidates(for: lines[0], in: id, project: project).map(\.name) == ["Олег"])
+        #expect(speakers.liveCandidates(for: lines[4], in: id, project: project).isEmpty)
+        #expect(speakers.voices.isEmpty, "the voice is learned when all of it was heard")
+
+        transcripts.recordingEnded(id)
+        while speakers.speakers[id] == nil || speakers.running.contains(id) {
+            await Task.yield()
+        }
+        #expect(names(speakers, transcripts, id) == talk.map { $0 == 2 ? "Олег" : "Speaker 1" })
+        #expect(!speakers.canNameLive(lines[4], in: id))
+        #expect(speakers.voices.map(\.name) == ["Олег"])
+        #expect(try await store.givenNames(of: id).isEmpty)
+    }
+
+    /// The app quit during the meeting; the next launch finishes it.
+    @Test func aNameGivenWhileTheMeetingRanOutlivesTheApp() async throws {
+        let id = try await record(talk)
+        try await store.setGivenNames([GivenName(name: "Олег", clicked: [4...5])], of: id)
+        let (transcripts, speakers) = centers()
+        await transcripts.finishOld()
+        #expect(names(speakers, transcripts, id) == talk.map { $0 == 2 ? "Олег" : "Speaker 1" })
+        #expect(speakers.voices.map(\.name) == ["Олег"])
+    }
+
+    /// Two people of one name: the second voice must not spoil what the project knows of the first.
+    @Test func aNameGivenLiveToQuiteAnotherVoiceDoesNotTeachIt() async throws {
+        let first = try await record(talk)
+        let (transcripts, speakers) = centers()
+        await transcripts.finishOld()
+        await speakers.name(try #require(speakers.speakers[first]?.last), "Олег", remembersVoice: true, in: first)
+        let before = try #require(speakers.voices.first)
+        let next = try await record([3, 3, 3, 3])
+        try await store.setGivenNames([GivenName(name: "Олег", clicked: [0...1])], of: next)
+        await transcripts.finishOld()
+        #expect(names(speakers, transcripts, next) == [String](repeating: "Олег", count: 4))
+        #expect(speakers.voices.first?.evidence == before.evidence)
+        #expect(speakers.voices.count == 1)
+    }
+
     @Test func aNamedVoiceIsRecognizedInTheNextMeeting() async throws {
         let first = try await record(talk)
         let (transcripts, speakers) = centers()

@@ -88,7 +88,7 @@ struct OwnerCorrections {
 
 extension SpeakerLabels {
     /// Two speakers are one person.
-    fileprivate mutating func join(_ index: Int, into target: Int) {
+    mutating func join(_ index: Int, into target: Int) {
         let (from, into) = (speakers[index], speakers[target])
         for line in lines.indices where lines[line].author == .speaker(from.id) {
             lines[line].author = .speaker(into.id)

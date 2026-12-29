@@ -70,6 +70,9 @@ enum LibrarySchemaV1: VersionedSchema {
         var speechModel: String = ""
         /// The speakers were told apart. Added after the first build.
         var hasSpeakers: Bool = false
+        /// `[GivenName]` as JSON while the meeting runs, nil once its speakers have the names. Added after the
+        /// first build.
+        var givenNames: Data?
         @Relationship(deleteRule: .cascade, inverse: \PhraseRecord.meeting) var phrases: [PhraseRecord] = []
         @Relationship(deleteRule: .cascade, inverse: \SpeakerRecord.meeting) var speakers: [SpeakerRecord] = []
         var project: ProjectRecord?

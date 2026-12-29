@@ -47,6 +47,10 @@ struct KnownVoice: Sendable, Identifiable, Equatable {
         Self.closeness(self.print, self.evidence, print, evidence)
     }
 
+    func isUnlike(_ speaker: Speaker) -> Bool {
+        speaker.print.map { closeness(to: $0, speaker.evidence) < Self.unlike } ?? false
+    }
+
     /// On real calls one person came to 63 and more in the likelihood, different people to -8 at most, or to 43 when
     /// one of them said only a few words. Without evidence the prints decide: they part people less well.
     static func closeness(

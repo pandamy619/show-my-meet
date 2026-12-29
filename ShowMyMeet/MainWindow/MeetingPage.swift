@@ -84,6 +84,9 @@ struct MeetingPage: View {
                     """
                 )
                 .font(.callout).foregroundStyle(Color(.Theme.textSecondary))
+            } else if hasLiveSpeakers {
+                Text("To name a speaker, click “Speaker 1” or another name beside a line.")
+                    .font(.callout).foregroundStyle(Color(.Theme.textSecondary))
             }
         }
         .padding(.horizontal, 20).padding(.top, 18).padding(.bottom, 20)
@@ -104,6 +107,10 @@ struct MeetingPage: View {
 
     /// Only once the meeting is over: until then speakers are preliminary.
     private var hasSpeakers: Bool { speakers.speakers[meeting.id]?.isEmpty == false }
+
+    private var hasLiveSpeakers: Bool {
+        transcripts.lines[meeting.id]?.contains { speakers.canNameLive($0, in: meeting.id) } ?? false
+    }
 
     private var projectName: String {
         library.projects.first { $0.id == meeting.projectID }?.displayName ?? ""

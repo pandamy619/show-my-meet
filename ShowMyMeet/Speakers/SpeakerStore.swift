@@ -62,8 +62,25 @@ extension LibraryStore {
 
     // MARK: Changes
 
+    /// Keeps the names the owner gives while a meeting runs, so that they are there even if the app quits.
+    func setGivenNames(_ names: [GivenName], of meetingID: UUID) throws {
+        let data = try JSONEncoder().encode(names)
+        try write { context in
+            try meeting(meetingID, in: context).givenNames = data
+        }
+    }
+
+    func givenNames(of meetingID: UUID) throws -> [GivenName] {
+        try meeting(meetingID, in: modelContext).givenNames.map {
+            try JSONDecoder().decode([GivenName].self, from: $0)
+        } ?? []
+    }
+
     /// Replaces what the app's track says by the same words with their speakers.
-    func setSpeakers(_ labels: SpeakerLabels, of meetingID: UUID) throws {
+    /// - Parameter names: given by the owner while the meeting ran. The project learns these voices.
+    func setSpeakers(_ labels: SpeakerLabels, of meetingID: UUID, names: [GivenName] = []) throws {
+        var labels = labels
+        let named = labels.apply(names)
         try write { context in
             let record = try meeting(meetingID, in: context)
             for speaker in record.speakers {
@@ -72,7 +89,17 @@ extension LibraryStore {
             for phrase in record.phrases where phrase.track == Track.app.rawValue {
                 context.delete(phrase)
             }
-            try insert(labels, in: record, context)
+            let speakers = try insert(labels, in: record, context)
+            if let project = record.project {
+                for speaker in labels.speakers where named.contains(speaker.id) {
+                    // Quite another voice of the same name: the owner decides later whether it is the same person.
+                    let known = project.voices.compactMap(\.value).first { $0.name.isSameName(as: speaker.name) }
+                    if let added = speakers[speaker.id], known?.isUnlike(speaker) != true {
+                        learn(added, for: project, in: context)
+                    }
+                }
+            }
+            record.givenNames = nil
             record.hasSpeakers = true
         }
     }

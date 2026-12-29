@@ -142,6 +142,17 @@
         }
       }
     },
+    "Also %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тоже %@"
+          }
+        }
+      }
+    },
     "Always do this for %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -149,6 +160,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Всегда так для %@"
+          }
+        }
+      }
+    },
+    "Another Name…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Другое имя…"
           }
         }
       }
@@ -1289,6 +1311,17 @@
         }
       }
     },
+    "Still %@, only this line is %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "По-прежнему %1$@, только эта реплика: %2$@"
+          }
+        }
+      }
+    },
     "Stop" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1399,6 +1432,17 @@
         }
       }
     },
+    "The app takes them for one voice so far." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пока приложение считает их одним голосом."
+          }
+        }
+      }
+    },
     "The call in %@ is being recorded" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1450,6 +1494,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Встречи останутся. Отменить это нельзя."
+          }
+        }
+      }
+    },
+    "The name applies to all lines of this voice, also the ones to come." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Имя относится ко всем репликам этого голоса, и к следующим тоже."
           }
         }
       }
@@ -1570,6 +1625,17 @@
         }
       }
     },
+    "To name a speaker, click “Speaker 1” or another name beside a line." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чтобы назвать собеседника, нажмите «Спикер 1» или другое имя рядом с репликой."
+          }
+        }
+      }
+    },
     "To the last line" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1647,6 +1713,17 @@
         }
       }
     },
+    "Who is speaking?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кто говорит?"
+          }
+        }
+      }
+    },
     "Who said this line?" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1654,6 +1731,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Кто сказал эту реплику?"
+          }
+        }
+      }
+    },
+    "Who says the other lines of “%@”?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кто говорит остальные реплики «%@»?"
           }
         }
       }

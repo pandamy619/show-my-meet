@@ -16,8 +16,8 @@ final class SpeakerCenter: TranscriptObserver {
     private(set) var running: Set<UUID> = []
     private(set) var failed: Set<UUID> = []
 
-    /// Running meetings. Numbers may still change from one look to the next.
-    private var live: [UUID: Preliminary] = [:]
+    /// Running meetings.
+    private var live: [UUID: LiveSpeakers] = [:]
 
     @ObservationIgnored private let model: (any VoiceAnalyzing)?
     @ObservationIgnored private let store: LibraryStore
@@ -27,11 +27,6 @@ final class SpeakerCenter: TranscriptObserver {
     @ObservationIgnored private var followers: [UUID: Follower] = [:]
     /// Called when a change of the owner could not be saved.
     @ObservationIgnored var onFailure: @MainActor (any Error) -> Void = { _ in }
-
-    private struct Preliminary {
-        let heard: Diarization
-        let names: [Int: String]
-    }
 
     private struct Follower {
         let voices: TrackVoices
@@ -61,62 +56,12 @@ final class SpeakerCenter: TranscriptObserver {
         case .speaker(let id):
             return speakers[meeting]?.first { $0.id == id }?.displayName
         case .others:
-            guard let live = live[meeting],
-                let voice = live.heard.speaker(from: line.phrase.start, to: line.phrase.end)
-            else {
-                return nil
-            }
-            return live.names[voice] ?? String(localized: "Speaker \(voice + 1)")
+            return live[meeting]?.name(of: line)
         }
     }
 
     func voices(of project: UUID?) -> [KnownVoice] {
         voices.filter { $0.projectID == project }
-    }
-
-    /// Whom a speaker without a name sounds like: a named speaker of the meeting or a voice of its project. Only a
-    /// suggestion, the owner decides.
-    func suggestion(for speaker: Speaker, in meeting: UUID, project: UUID?) -> String? {
-        speaker.name.isEmpty ? soundsLike(speaker, in: meeting, project: project).first : nil
-    }
-
-    /// The people of the project to choose a name from: first whom the speaker sounds like, then the ones met last.
-    func candidates(for speaker: Speaker, in meeting: UUID, project: UUID?) -> [Candidate] {
-        let alike = soundsLike(speaker, in: meeting, project: project)
-        let known = project.flatMap { people[$0] } ?? []
-        let others = known.map(\.name).filter { name in !alike.contains { $0.isSameName(as: name) } }
-        return (alike + others).filter { !$0.isSameName(as: speaker.name) }.map { name in
-            Candidate(
-                name: name, soundsAlike: alike.contains(name),
-                meetings: known.first { $0.name.isSameName(as: name) }?.meetings ?? 0)
-        }
-    }
-
-    /// Whether the project knows someone of this name with quite another voice.
-    func soundsUnlike(_ name: String, _ speaker: Speaker, project: UUID?) -> Bool {
-        guard let print = speaker.print,
-            let voice = voices(of: project).first(where: { $0.name.isSameName(as: name) }), voice.id != speaker.voiceID
-        else {
-            return false
-        }
-        return voice.closeness(to: print, speaker.evidence) < KnownVoice.unlike
-    }
-
-    /// Names, the most likely first.
-    private func soundsLike(_ speaker: Speaker, in meeting: UUID, project: UUID?) -> [String] {
-        guard let print = speaker.print else {
-            return []
-        }
-        let named = (speakers[meeting] ?? []).filter { !$0.name.isEmpty && $0.id != speaker.id }.compactMap { other in
-            other.print.map { (other.name, KnownVoice.closeness($0, other.evidence, print, speaker.evidence)) }
-        }
-        let known = voices(of: project).map { ($0.name, $0.closeness(to: print, speaker.evidence)) }
-        var names: [String] = []
-        for (name, closeness) in (named + known).sorted(by: { $0.1 > $1.1 })
-        where closeness >= KnownVoice.likely && !names.contains(where: { $0.isSameName(as: name) }) {
-            names.append(name)
-        }
-        return names
     }
 
     func load(_ meeting: UUID) async {
@@ -193,12 +138,70 @@ final class SpeakerCenter: TranscriptObserver {
         await loadVoices()
     }
 
+    // MARK: Running meetings
+
+    /// Whether a line is of a running meeting and of someone who can be named already.
+    func canNameLive(_ line: TranscriptLine, in meeting: UUID) -> Bool {
+        line.author == .others && live[meeting]?.isSettled == false
+    }
+
+    /// Whoever says a line of a running meeting. nil when nobody knows yet; they can be named all the same.
+    func liveSpeaker(of line: TranscriptLine, in meeting: UUID) -> Speaker? {
+        live[meeting]?.speaker(of: line)
+    }
+
+    /// The names to choose from for a line of a running meeting: the ones given in it, then the project's.
+    func liveCandidates(for line: TranscriptLine, in meeting: UUID, project: UUID?) -> [Candidate] {
+        let speaker = live[meeting]?.speaker(of: line) ?? Speaker(id: UUID(), number: 0)
+        let known = candidates(for: speaker, in: meeting, project: project)
+        var here: [Candidate] = []
+        for name in live[meeting]?.given.map(\.name) ?? [] where !name.isEmpty && !name.isSameName(as: speaker.name) {
+            if !(here + known).contains(where: { $0.name.isSameName(as: name) }) {
+                here.append(Candidate(name: name, soundsAlike: false, meetings: 1))
+            }
+        }
+        return known.filter(\.soundsAlike) + here + known.filter { !$0.soundsAlike }
+    }
+
+    /// The name the owner already gave the voice of a line of a running meeting.
+    func givenName(of line: TranscriptLine, in meeting: UUID) -> String? {
+        live[meeting]?.givenName(of: line)
+    }
+
+    /// Names whoever says a line of a running meeting, in all their lines so far and to come.
+    /// - Parameter onlyLine: the app takes two people for one, and the voice keeps the name it has.
+    func nameLive(_ name: String, _ line: TranscriptLine, onlyLine: Bool = false, in meeting: UUID) async {
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard canNameLive(line, in: meeting), !name.isEmpty else {
+            return
+        }
+        live[meeting]?.give(name, to: line, onlyLine: onlyLine)
+        await saveGivenNames(of: meeting)
+    }
+
+    func removeLiveName(of line: TranscriptLine, in meeting: UUID) async {
+        guard canNameLive(line, in: meeting) else {
+            return
+        }
+        live[meeting]?.removeName(of: line)
+        await saveGivenNames(of: meeting)
+    }
+
+    private func saveGivenNames(of meeting: UUID) async {
+        do {
+            try await store.setGivenNames(live[meeting]?.given ?? [], of: meeting)
+        } catch {
+            onFailure(error)
+        }
+    }
+
     // MARK: Telling apart
 
     func recordingStarted(_ meeting: UUID) {
         guard let model else {
             return
         }
+        live[meeting] = LiveSpeakers()
         let voices = TrackVoices(url: files.file(.app, of: meeting), model: model)
         let wait = wait
         let task = Task { [weak self] in
@@ -225,7 +228,8 @@ final class SpeakerCenter: TranscriptObserver {
             return
         }
         let names = KnownVoice.recognize(heard, among: known).mapValues(\.name)
-        live[meeting] = Preliminary(heard: heard, names: names)
+        live[meeting]?.update(
+            heard, recognized: names, lines: (transcripts.lines[meeting] ?? []).filter { $0.track == .app })
     }
 
     func transcriptEnded(_ meeting: UUID, isComplete: Bool) async {
@@ -270,7 +274,13 @@ final class SpeakerCenter: TranscriptObserver {
             let voices = followed ?? TrackVoices(url: files.file(.app, of: meeting), model: model)
             let lines = try await store.phrases(of: meeting).filter { $0.track == .app }
             let labels = try await labels(for: lines, of: meeting, voices)
-            try await store.setSpeakers(labels, of: meeting)
+            var names = live[meeting]?.given ?? []
+            live[meeting]?.isSettled = true
+            if names.isEmpty {
+                // The app quit while the meeting ran.
+                names = try await store.givenNames(of: meeting)
+            }
+            try await store.setSpeakers(labels, of: meeting, names: names)
             await load(meeting)
             await transcripts.load(meeting, again: true)
             await loadVoices()
@@ -340,15 +350,6 @@ private actor TrackVoices {
         lastWindows = diarizer.windows
         return diarizer.result()
     }
-}
-
-/// A name the owner can give a speaker with one click.
-struct Candidate: Equatable, Identifiable {
-    var id: String { name.lowercased() }
-    let name: String
-    let soundsAlike: Bool
-    /// In how many meetings of the project.
-    let meetings: Int
 }
 
 extension String {
