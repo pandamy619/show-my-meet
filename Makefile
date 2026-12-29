@@ -1,6 +1,10 @@
 SOURCES := ShowMyMeet ShowMyMeetTests
 
-.PHONY: model speech-model lint format test security security-selftest build-release
+.PHONY: engine model speech-model lint format test security security-selftest build-release
+
+# llama.cpp as a static library, which the app needs to build. Downloads 41 MB and needs CMake.
+engine:
+	python3 -I scripts/build_engine.py
 
 # The voice models the app carries, and a check of the speech model. The app builds without them but does not transcribe.
 model:

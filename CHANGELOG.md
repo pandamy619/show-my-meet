@@ -15,6 +15,7 @@
 - Meetings an earlier speech model transcribed are transcribed again at launch while their sound is there. Names the owner gave stay.
 - Recognizes a named speaker in later meetings of the project by a trained voice comparison, and offers the people of the project when a name is given, whom the voice is like first.
 - A name can be removed together with what the project learned of the voice, and the app asks before it gives a known name to quite another voice.
+- Runs a language model of a GGUF file inside the app with llama.cpp, without a network. Nothing uses it yet.
 
 ### Fixed
 

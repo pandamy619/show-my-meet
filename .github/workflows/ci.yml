@@ -50,6 +50,9 @@ jobs:
       - name: Lint
         run: make lint
 
+      - name: Build the language engine
+        run: make engine
+
       - name: Test
         run: |
           set -o pipefail

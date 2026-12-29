@@ -94,3 +94,7 @@ __pycache__/
 # The speech model inside the app: downloaded by make model
 /SpeechModel/*
 !/SpeechModel/README.md
+
+# The language engine: built by make engine
+/LanguageEngine/*
+!/LanguageEngine/README.md

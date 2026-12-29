@@ -94,6 +94,15 @@ class CheckTests(unittest.TestCase):
         self.add_source('// URLSession and NSWorkspace.shared.open\nlet text = "URLSession"\n')
         self.assertEqual(self.errors(), [])
 
+    def test_symbols_of_the_signed_code(self):
+        for symbol in ("_fork", "_vfork", "_execlp", "_execve", "_posix_spawn", "_posix_spawnp", "_system", "_popen",
+                       "_dlopen"):
+            self.assertTrue(check_security.FORBIDDEN_PROCESS_SYMBOLS.search(symbol), symbol)
+        for symbol in ("_dlsym", "_forkpty_like", "_ggml_system", "_executor"):
+            self.assertFalse(check_security.FORBIDDEN_PROCESS_SYMBOLS.search(symbol), symbol)
+        for symbol in ("_socket", "_connect", "_OBJC_CLASS_$_NSURLSession"):
+            self.assertTrue(check_security.FORBIDDEN_SYMBOLS.search(symbol), symbol)
+
     def test_privacy_manifest(self):
         self.assertEqual(check_privacy_manifest.run_checks(self.root), [])
         self.add_source("let key = URLResourceKey.contentModificationDateKey\n")

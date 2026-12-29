@@ -15,6 +15,16 @@
 			path = SpeechModel;
 			sourceTree = "<group>";
 		};
+		BB00000000000000000000F4 = {
+			isa = PBXBuildFile;
+			fileRef = BB00000000000000000000F3;
+		};
+		BB00000000000000000000F3 = {
+			isa = PBXFileReference;
+			lastKnownFileType = wrapper.xcframework;
+			path = LanguageEngine/llama.xcframework;
+			sourceTree = "<group>";
+		};
 		BB0000000000000000000018 = {
 			isa = PBXContainerItemProxy;
 			containerPortal = BB0000000000000000000001;
@@ -74,6 +84,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				BB00000000000000000000F4,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -88,6 +99,7 @@
 			isa = PBXGroup;
 			children = (
 				BB00000000000000000000F1,
+				BB00000000000000000000F3,
 				BB000000000000000000000C,
 				BB000000000000000000000D,
 				BB000000000000000000000E,

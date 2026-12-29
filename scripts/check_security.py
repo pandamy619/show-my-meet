@@ -41,6 +41,8 @@ FORBIDDEN_SYMBOLS = re.compile(
     r"|nw_path_monitor|CFSocket|CFStreamCreatePairWithSocket|CFReadStreamCreateWithFTPURL"
     r"|(?<![A-Za-z0-9])_(socket|connect|bind|listen|accept|getaddrinfo|sendto|recvfrom)$"
 )
+# Nor may it start another process or load a library by its path. `dlsym` is not here: the Swift runtime uses it.
+FORBIDDEN_PROCESS_SYMBOLS = re.compile(r"^_(v?fork|exec[lv][A-Za-z]*|posix_spawn[a-z]*|system|popen|dlopen)$")
 MACH_O_MAGIC = (
     b"\xfe\xed\xfa\xce", b"\xce\xfa\xed\xfe", b"\xfe\xed\xfa\xcf", b"\xcf\xfa\xed\xfe",
     b"\xca\xfe\xba\xbe", b"\xbe\xba\xfe\xca",
@@ -1097,6 +1099,8 @@ def check_app_links_no_network(app: str) -> List[str]:
         for symbol in symbols.stdout.decode(errors="replace").split():
             if FORBIDDEN_SYMBOLS.search(symbol):
                 errors.append("%s: references the networking symbol %s" % (where, symbol))
+            if FORBIDDEN_PROCESS_SYMBOLS.search(symbol):
+                errors.append("%s: references %s, which starts a process or loads a library" % (where, symbol))
     return errors
 
 

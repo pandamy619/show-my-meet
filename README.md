@@ -26,7 +26,7 @@ In early development, with nothing to download yet. What the code does today:
 
 It makes no summaries yet.
 
-Build it with Xcode 27 or later: run `make speech-model model` once to get the speech and voice models (255 MB; converting the speech model downloads 1.3 GB and needs Python 3.12), then open `ShowMyMeet.xcodeproj` and run. Requires macOS 15 or later.
+Build it with Xcode 27 or later: run `make engine` once to build the language engine (needs CMake and Python 3.12), and `make speech-model model` to get the speech and voice models (255 MB; converting the speech model downloads 1.3 GB), then open `ShowMyMeet.xcodeproj` and run. Requires macOS 15 or later.
 
 ## Planned
 
