@@ -16,7 +16,11 @@ struct TasksPage: View {
         let all = summaries.tasks(in: meetings)
         let shown = all.filter(filter.allows).sorted(by: MeetingTask.order)
         VStack(alignment: .leading, spacing: 18) {
-            PageHeader(title: String(localized: "Tasks"), subtitle: Text("\(project.displayName), from all meetings")) {
+            PageHeader {
+                Text("Tasks")
+            } subtitle: {
+                Text("\(project.displayName), from all meetings")
+            } actions: {
                 Button("Export to Markdown…", systemImage: "square.and.arrow.up") {
                     let titles = Dictionary(uniqueKeysWithValues: meetings.map { ($0.id, $0.title) })
                     let name = "\(String(localized: "Tasks")) \(project.displayName)"

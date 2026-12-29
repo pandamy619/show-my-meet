@@ -95,12 +95,15 @@ final class RecordingCoordinator {
 
     // MARK: The owner's actions
 
-    func startByHand(_ app: AudioApp) async {
+    /// - Parameter project: where the meeting goes. nil leaves it to the app's rule.
+    func startByHand(_ app: AudioApp, in project: UUID? = nil) async {
         guard recording(of: app.id) == nil else {
             return
         }
-        let route = await route(for: app.source)
-        await start(app, projectID: route.projectID, isManual: true)
+        // The list of a menu may be older than the app's present processes.
+        let app = apps.first { $0.id == app.id } ?? app
+        let ruled = await route(for: app.source).projectID
+        await start(app, projectID: project ?? ruled, isManual: true)
         if let id = recording(of: app.id)?.id {
             await confirm(id)
         }
@@ -116,8 +119,12 @@ final class RecordingCoordinator {
     }
 
     /// The owner's answer to a call in an app without a rule.
-    /// - Parameter remember: make it a rule for the app.
-    func answer(_ question: RecordingQuestion, keepIn projectID: UUID, remember: Bool) async {
+    /// - Parameters:
+    ///   - title: the name of the meeting. An empty one leaves it as it is.
+    ///   - remember: make it a rule for the app.
+    func answer(
+        _ question: RecordingQuestion, keepIn projectID: UUID, title: String = "", remember: Bool
+    ) async {
         guard questions.contains(question) else {
             return
         }
@@ -125,6 +132,9 @@ final class RecordingCoordinator {
         let id = question.meetingID
         await save {
             try await self.services.store.moveMeeting(id, to: projectID)
+            if !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                try await self.services.store.renameMeeting(id, to: title)
+            }
             if remember {
                 try await self.services.store.setRule(question.app, projectID: projectID, startMode: .automatic)
             }

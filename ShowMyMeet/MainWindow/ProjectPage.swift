@@ -1,18 +1,35 @@
 import SwiftUI
 
-struct PageHeader<Actions: View>: View {
-    let title: String
-    let subtitle: Text
+struct PageHeader<Title: View, Subtitle: View, Actions: View>: View {
+    @ViewBuilder let title: Title
+    @ViewBuilder let subtitle: Subtitle
     @ViewBuilder let actions: Actions
 
     var body: some View {
         HStack(alignment: .top) {
             VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(.title.bold()).lineLimit(1)
+                title.font(.title.bold()).lineLimit(1)
                 subtitle.foregroundStyle(Color(.Theme.textSecondary))
             }
             Spacer(minLength: 16)
             actions
+        }
+    }
+}
+
+/// The name of a project, changed by a click. The inbox has no name of its own.
+struct ProjectName: View {
+    let project: Project
+    let library: LibraryModel
+
+    var body: some View {
+        if project.isInbox {
+            Text(project.displayName)
+        } else {
+            EditableText(text: project.name, help: "Rename the project") { name in
+                Task { await library.rename(project, to: name) }
+            }
+            .id(project.id)
         }
     }
 }
@@ -29,10 +46,11 @@ struct ProjectPage: View {
     var body: some View {
         let meetings = library.meetings(in: project.id)
         VStack(alignment: .leading, spacing: 18) {
-            PageHeader(
-                title: project.displayName,
-                subtitle: meetings.isEmpty ? Text("No meetings") : Text("\(meetings.count) meetings")
-            ) {
+            PageHeader {
+                ProjectName(project: project, library: library)
+            } subtitle: {
+                meetings.isEmpty ? Text("No meetings") : Text("\(meetings.count) meetings")
+            } actions: {
                 Button("Project Settings…") { isEditing = true }.buttonStyle(.regular)
             }
             if meetings.isEmpty {
@@ -66,7 +84,7 @@ struct ProjectPage: View {
             Text("No meetings yet").font(.title2.bold())
             Text("Start a call in any app: Show My Meet notices it. Or start a recording by hand.")
                 .foregroundStyle(Color(.Theme.textSecondary)).multilineTextAlignment(.center).frame(maxWidth: 380)
-            RecordAppMenu(recorder: recorder) { Text("Record an App…") }
+            RecordAppMenu(recorder: recorder, library: library, project: project.isInbox ? nil : project.id)
                 .menuStyle(.button).buttonStyle(.main).menuIndicator(.hidden).fixedSize().padding(.top, 14)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

@@ -140,6 +140,28 @@ struct RecordingCoordinatorTests {
         #expect(try await store.rules().map(\.startMode) == [.automatic])
     }
 
+    @Test func theAnswerNamesTheMeeting() async throws {
+        let inbox = try await store.inbox(now: .start)
+        await pass(5, with: link, telegram)
+        let (named, unnamed) = (try #require(coordinator.questions.first), try #require(coordinator.questions.last))
+        await coordinator.answer(named, keepIn: inbox.id, title: " Planning ", remember: false)
+        await coordinator.answer(unnamed, keepIn: inbox.id, title: "  ", remember: false)
+        let titles = Dictionary(uniqueKeysWithValues: try await store.meetings().map { ($0.id, $0.title) })
+        #expect(titles == [named.meetingID: "Planning", unnamed.meetingID: unnamed.app.name])
+    }
+
+    @Test func theProjectChosenByHandWinsOverTheRule() async throws {
+        let ruled = try await store.createProject(name: "Ruled", now: .start)
+        let chosen = try await store.createProject(name: "Chosen", now: .start)
+        try await store.setRule(.telegram, projectID: ruled.id, startMode: .manual)
+        await coordinator.startByHand(telegram, in: chosen.id)
+        #expect(try await store.meetings().map(\.projectID) == [chosen.id])
+        await coordinator.stopAll()
+        await coordinator.startByHand(telegram)
+        #expect(try await store.meetings().contains { $0.projectID == ruled.id }, "without a choice the rule decides")
+        #expect(try await store.rules().map(\.projectID) == [ruled.id], "one recording does not change the rule")
+    }
+
     @Test func decliningDeletesTheMeetingAndItsAudio() async throws {
         await pass(5, with: link)
         let question = try #require(coordinator.questions.first)

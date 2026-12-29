@@ -66,7 +66,7 @@ struct MenuBarPanel: View {
 
     private var commands: some View {
         VStack(alignment: .leading, spacing: 2) {
-            RecordAppMenu(recorder: recorder) { Text("Record an App…") }
+            RecordAppMenu(recorder: recorder, library: library)
                 .menuStyle(.button).buttonStyle(MenuRowStyle()).menuIndicator(.hidden)
             Button("Open Window") {
                 NSApp.activate()
@@ -114,21 +114,53 @@ private struct MenuRowStyle: ButtonStyle {
     }
 }
 
-/// The apps that can be recorded by hand.
-struct RecordAppMenu<Title: View>: View {
+/// The apps that can be recorded by hand, and the project the meeting goes to.
+struct RecordAppMenu: View {
     let recorder: RecordingCoordinator
-    @ViewBuilder let title: Title
+    let library: LibraryModel
+    /// Where the meeting goes. nil lets the owner choose.
+    var project: UUID?
+
+    var body: some View {
+        AppsMenu(apps: recorder.idleApps, library: library, project: project) { app, project in
+            Task { await recorder.startByHand(app, in: project) }
+        }
+        .equatable()
+    }
+}
+
+/// An app that begins or stops to play changes the list twice a second. A menu drawn anew closes its submenu under the
+/// pointer, so this one is compared by what it shows.
+private struct AppsMenu: View, @MainActor Equatable {
+    let apps: [AudioApp]
+    let library: LibraryModel
+    let project: UUID?
+    let record: (AudioApp, UUID?) -> Void
+
+    static func == (one: Self, other: Self) -> Bool {
+        one.apps.map(\.id) == other.apps.map(\.id) && one.apps.map(\.source) == other.apps.map(\.source)
+            && one.project == other.project
+    }
 
     var body: some View {
         Menu {
-            if recorder.idleApps.isEmpty {
+            if apps.isEmpty {
                 Text("No app has sound now")
             }
-            ForEach(recorder.idleApps) { app in
-                Button(app.source.name) { Task { await recorder.startByHand(app) } }
+            ForEach(apps) { app in
+                // With the inbox alone there is nothing to choose.
+                if project != nil || library.projects.count < 2 {
+                    Button(app.source.name) { record(app, project) }
+                } else {
+                    Menu(app.source.name) {
+                        ForEach(library.projects) { project in
+                            Button(project.displayName) { record(app, project.id) }
+                        }
+                    }
+                }
             }
         } label: {
-            title
+            Text("Record an App…")
         }
     }
 }
@@ -140,6 +172,8 @@ struct KeepQuestion: View {
     let library: LibraryModel
     /// Picked here. nil is the project the meeting is in.
     @State private var project: UUID?
+    /// Typed here. Empty leaves the name as it is.
+    @State private var title = ""
     @State private var always = false
 
     var body: some View {
@@ -153,8 +187,21 @@ struct KeepQuestion: View {
                 .fontWeight(.semibold)
                 Text("Keep the recording?").foregroundStyle(Color(.Theme.textSecondary))
             }
-            Picker("Project", selection: Binding(get: { chosen }, set: { project = $0 })) {
-                ForEach(library.projects) { Text($0.displayName).tag(Optional($0.id)) }
+            Grid(alignment: .leading, verticalSpacing: 8) {
+                GridRow {
+                    Text("Name").accessibilityHidden(true)
+                    // Return saves the name at once, before the question is answered.
+                    TextField("Name", text: $title, prompt: Text(verbatim: meeting?.title ?? question.app.name))
+                        .labelsHidden().textFieldStyle(.roundedBorder)
+                        .onSubmit(rename)
+                }
+                GridRow {
+                    Text("Project").accessibilityHidden(true)
+                    Picker("Project", selection: Binding(get: { chosen }, set: { project = $0 })) {
+                        ForEach(library.projects) { Text($0.displayName).tag(Optional($0.id)) }
+                    }
+                    .labelsHidden()
+                }
             }
             Toggle("Always do this for \(question.app.name)", isOn: $always).toggleStyle(.checkbox)
             HStack(spacing: 8) {
@@ -162,7 +209,7 @@ struct KeepQuestion: View {
                     guard let chosen else {
                         return
                     }
-                    Task { await recorder.answer(question, keepIn: chosen, remember: always) }
+                    Task { await recorder.answer(question, keepIn: chosen, title: title, remember: always) }
                 }
                 .buttonStyle(.main)
                 Button("Do Not Record") { Task { await recorder.decline(question) } }.buttonStyle(.regular)
@@ -174,9 +221,18 @@ struct KeepQuestion: View {
         .onChange(of: current) { project = nil }
     }
 
+    private var meeting: Meeting? {
+        library.meetings.first { $0.id == question.meetingID }
+    }
+
     /// Where the meeting is now: the owner may have moved it before answering.
-    private var current: UUID? {
-        library.meetings.first { $0.id == question.meetingID }?.projectID ?? library.inboxID
+    private var current: UUID? { meeting?.projectID ?? library.inboxID }
+
+    private func rename() {
+        guard let meeting, !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            return
+        }
+        Task { await library.rename(meeting, to: title) }
     }
 
     private var chosen: UUID? { project ?? current }

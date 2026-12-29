@@ -27,7 +27,15 @@ struct MeetingPage: View {
     var body: some View {
         let recording = recorder.recordings.first { $0.id == meeting.id }
         VStack(alignment: .leading, spacing: 18) {
-            PageHeader(title: meeting.title, subtitle: subtitle) { actions(recording) }
+            PageHeader {
+                EditableText(text: meeting.title, help: "Rename the meeting") { name in
+                    Task { await library.rename(meeting, to: name) }
+                }
+            } subtitle: {
+                subtitle
+            } actions: {
+                actions(recording)
+            }
             if let question = recorder.questions.first(where: { $0.meetingID == meeting.id }) {
                 KeepQuestion(question: question, recorder: recorder, library: library)
                     .padding(16).frame(maxWidth: 420, alignment: .leading)
@@ -217,9 +225,16 @@ struct MeetingPage: View {
             player: player, selected: $speaker)
     }
 
-    private var subtitle: Text {
+    private var subtitle: some View {
         let start = meeting.startedAt.formatted(.dateTime.day().month().hour().minute())
-        return Text(verbatim: [projectName, meeting.app.name, start].filter { !$0.isEmpty }.joined(separator: ", "))
+        return HStack(spacing: 0) {
+            if let project = library.projects.first(where: { $0.id == meeting.projectID }) {
+                ProjectName(project: project, library: library)
+                Text(verbatim: ", ")
+            }
+            Text(verbatim: "\(meeting.app.name), \(start)")
+        }
+        .lineLimit(1)
     }
 }
 

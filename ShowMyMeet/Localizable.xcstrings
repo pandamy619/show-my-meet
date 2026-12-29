@@ -1891,6 +1891,28 @@
         }
       }
     },
+    "Rename the meeting" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Переименовать встречу"
+          }
+        }
+      }
+    },
+    "Rename the project" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Переименовать проект"
+          }
+        }
+      }
+    },
     "Rename…" : {
       "extractionState" : "manual",
       "localizations" : {
