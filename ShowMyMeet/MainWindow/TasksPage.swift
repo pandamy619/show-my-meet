@@ -16,7 +16,7 @@ struct TasksPage: View {
         let meetings = project.map { library.meetings(in: $0.id) } ?? library.meetings
         let name = project?.displayName ?? String(localized: "All projects")
         let all = summaries.tasks(in: meetings)
-        let shown = all.filter(filter.allows).sorted(by: MeetingTask.order)
+        let shown = all.filter { filter.allows(summaries.placed($0)) }.sorted(by: MeetingTask.order)
         VStack(alignment: .leading, spacing: 18) {
             PageHeader {
                 Text(project == nil ? "All Tasks" : "Tasks")
@@ -55,13 +55,18 @@ struct TasksPage: View {
                             let meeting = meetings.first { $0.id == task.meetingID }
                             TaskTableRow(
                                 task: task, meeting: meeting, project: meeting.flatMap(projectName),
-                                summaries: summaries, speakers: speakers, show: show)
+                                summaries: summaries, speakers: speakers, show: show
+                            )
+                            // Gone before the next row is in its place.
+                            .transition(
+                                .asymmetric(insertion: .opacity, removal: .opacity.animation(.easeOut(duration: 0.12))))
                         }
                     }
                     .padding(.horizontal, 12)
                 }
             }
         }
+        .movesTasks(summaries)
         .padding(.horizontal, 20).padding(.top, 18).padding(.bottom, 20)
         .task(id: project?.id) { await summaries.loadTasks() }
         .exportsMarkdown($export, library)

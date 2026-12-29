@@ -70,11 +70,15 @@ struct TaskCheckbox: View {
 
 struct TaskTitle: View {
     let task: MeetingTask
+    @Environment(\.accessibilityReduceMotion) private var reducesMotion
 
     var body: some View {
-        Text(verbatim: task.title).font(.title3).strikethrough(task.status != .open)
-            .foregroundStyle(task.status == .open ? Color(.Theme.textPrimary) : Color(.Theme.textSecondary))
+        let isOpen = task.status == .open
+        Text(verbatim: task.title).font(.title3)
+            .foregroundStyle(isOpen ? Color(.Theme.textPrimary) : Color(.Theme.textSecondary))
+            .textRenderer(DrawnStrikethrough(progress: isOpen ? 0 : 1, color: Color(.Theme.textSecondary)))
             .fixedSize(horizontal: false, vertical: true)
+            .animation(reducesMotion ? nil : .easeOut(duration: 0.35), value: isOpen)
     }
 }
 
@@ -108,6 +112,11 @@ extension Assignee {
 }
 
 extension View {
+    /// Shows how a task goes to its new place, once it is let go.
+    func movesTasks(_ summaries: SummaryCenter) -> some View {
+        modifier(TaskMovement(held: summaries.held))
+    }
+
     /// Double click to change a task, and a menu to dismiss it.
     func taskEditing(
         _ task: MeetingTask, _ summaries: SummaryCenter, _ people: TaskPeople, isEditing: Binding<Bool>,
@@ -130,6 +139,15 @@ extension View {
                 }
             }
             .accessibilityAction(named: Text("Edit…")) { isEditing.wrappedValue = canChange }
+    }
+}
+
+private struct TaskMovement: ViewModifier {
+    let held: [UUID: TaskStatus]
+    @Environment(\.accessibilityReduceMotion) private var reducesMotion
+
+    func body(content: Content) -> some View {
+        content.animation(reducesMotion ? nil : .smooth(duration: 0.5), value: held)
     }
 }
 
@@ -228,6 +246,16 @@ struct TaskEditor: View {
 
 /// The tasks of one meeting, the closed ones last.
 struct MeetingTasks: View {
+    /// The heading is one of the rows, so that a task keeps its row on the way past it.
+    private enum Row: Identifiable {
+        case task(MeetingTask, isClosed: Bool)
+        case closedHeading
+
+        var id: UUID? {
+            if case .task(let task, _) = self { task.id } else { nil }
+        }
+    }
+
     let meeting: Meeting
     let summaries: SummaryCenter
     let speakers: SpeakerCenter
@@ -243,26 +271,40 @@ struct MeetingTasks: View {
         } else {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    list(tasks.filter { $0.status == .open })
-                    let closed = tasks.filter { $0.status != .open }
-                    if !closed.isEmpty {
-                        Text("Closed").fontWeight(.semibold).foregroundStyle(Color(.Theme.textSecondary))
-                            .padding(.top, 24).padding(.bottom, 10)
-                        list(closed)
+                    ForEach(rows(tasks)) { row in
+                        switch row {
+                        case .task(let task, let isClosed):
+                            // Above the others on the way down.
+                            taskRow(task).zIndex(isClosed ? 1 : 0)
+                        case .closedHeading:
+                            Text("Closed").fontWeight(.semibold).foregroundStyle(Color(.Theme.textSecondary))
+                                .padding(.top, 24).padding(.bottom, 10)
+                                .frame(maxWidth: .infinity, alignment: .leading).background(Color(.Theme.background))
+                        }
                     }
                 }
                 .padding(.horizontal, 12)
+                .movesTasks(summaries)
             }
         }
     }
 
-    private func list(_ tasks: [MeetingTask]) -> some View {
-        ForEach(tasks) { task in
+    private func rows(_ tasks: [MeetingTask]) -> [Row] {
+        let open = tasks.filter { summaries.placed($0).status == .open }
+        let closed = tasks.filter { summaries.placed($0).status != .open }
+        return open.map { .task($0, isClosed: false) } + (closed.isEmpty ? [] : [.closedHeading])
+            + closed.map { .task($0, isClosed: true) }
+    }
+
+    private func taskRow(_ task: MeetingTask) -> some View {
+        VStack(spacing: 0) {
             TaskRow(
                 task: task, summaries: summaries, people: TaskPeople(meeting, speakers), canChange: true, show: show
             )
             .padding(.vertical, 12)
             Divider().overlay(Color(.Theme.separator))
         }
+        // Rows pass over each other.
+        .background(Color(.Theme.background))
     }
 }

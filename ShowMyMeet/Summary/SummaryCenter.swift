@@ -19,11 +19,15 @@ final class SummaryCenter {
     /// Of all meetings.
     private(set) var tasks: [MeetingTask] = []
     private(set) var work: [UUID: Work] = [:]
+    /// Tasks closed or opened a moment ago, by the status they had. They keep their place until the change was seen.
+    private(set) var held: [UUID: TaskStatus] = [:]
     let models: ModelChoice
 
     @ObservationIgnored private let store: LibraryStore
     @ObservationIgnored private let now: () -> Date
     @ObservationIgnored private let pause: @Sendable () async throws -> Void
+    @ObservationIgnored private let hold: @Sendable () async throws -> Void
+    @ObservationIgnored private var releases: [UUID: Task<Void, Never>] = [:]
     /// Whether something more important runs: a recording.
     @ObservationIgnored var isBusy: @MainActor () -> Bool = { false }
     /// Called when a change of the owner could not be saved.
@@ -34,12 +38,14 @@ final class SummaryCenter {
 
     init(
         store: LibraryStore, models: ModelChoice, now: @escaping () -> Date = { Date() },
-        pause: @escaping @Sendable () async throws -> Void = { try await Task.sleep(for: .seconds(2)) }
+        pause: @escaping @Sendable () async throws -> Void = { try await Task.sleep(for: .seconds(2)) },
+        hold: @escaping @Sendable () async throws -> Void = { try await Task.sleep(for: .milliseconds(900)) }
     ) {
         self.store = store
         self.models = models
         self.now = now
         self.pause = pause
+        self.hold = hold
     }
 
     // MARK: Showing
@@ -54,6 +60,13 @@ final class SummaryCenter {
 
     func tasks(of meeting: UUID) -> [MeetingTask] {
         tasks.filter { $0.meetingID == meeting }.sorted(by: MeetingTask.order)
+    }
+
+    /// The task with the status by which lists place it.
+    func placed(_ task: MeetingTask) -> MeetingTask {
+        var placed = task
+        placed.status = held[task.id] ?? task.status
+        return placed
     }
 
     private func read(_ body: () async throws -> Void) async {
@@ -73,7 +86,22 @@ final class SummaryCenter {
     }
 
     func setStatus(_ status: TaskStatus, of task: MeetingTask) async {
+        releases[task.id]?.cancel()
+        held[task.id] = held[task.id] ?? task.status
         await change { try await self.store.setStatus(status, ofTask: task.id) }
+        release(task.id)
+    }
+
+    /// Lets a task go to its new place after a while. Another click meanwhile starts the while again.
+    private func release(_ task: UUID) {
+        releases[task]?.cancel()
+        releases[task] = Task {
+            try? await hold()
+            if !Task.isCancelled {
+                held[task] = nil
+                releases[task] = nil
+            }
+        }
     }
 
     private func change(_ body: () async throws -> Void) async {
