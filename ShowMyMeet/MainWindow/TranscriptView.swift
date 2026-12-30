@@ -9,11 +9,16 @@ struct TranscriptView: View {
     var player: MeetingPlayer?
     /// Whose lines stand out.
     var highlighted: Author?
+    /// Words that stand out.
+    var search: WordSearch?
+    /// The line of the search to show.
+    var found: UUID?
     /// A line to show, by its time. nil once it is shown.
     @Binding var line: TimeInterval?
     @State private var marked: UUID?
     @State private var isFollowing = true
-    @State private var position = ScrollPosition(idType: UUID.self, edge: .bottom)
+    /// Without an edge: an edge here wins over `defaultScrollAnchor`, and a finished meeting would open at its end.
+    @State private var position = ScrollPosition(idType: UUID.self)
 
     var body: some View {
         let lines = transcripts.lines[meeting.id] ?? []
@@ -72,6 +77,11 @@ struct TranscriptView: View {
         }
         .task(id: meeting.id) { await transcripts.load(meeting.id) }
         .task(id: Target(line: line, isLoaded: !lines.isEmpty)) { await showLine(in: lines) }
+        .task(id: found) {
+            if let found {
+                await scroll(to: found)
+            }
+        }
         .task(id: marked) {
             // Long enough to find it with the eyes.
             try? await Task.sleep(for: .seconds(4))
@@ -90,19 +100,25 @@ struct TranscriptView: View {
         guard let line, let found = lines.last(where: { $0.phrase.start <= line + 0.01 }) ?? lines.first else {
             return
         }
-        // The list has to be laid out before it can scroll.
-        try? await Task.sleep(for: .milliseconds(100))
-        isFollowing = false
-        position.scrollTo(id: found.id, anchor: .center)
+        await scroll(to: found.id)
         marked = found.id
         self.line = nil
+    }
+
+    private func scroll(to line: UUID) async {
+        // The list has to be laid out before it can scroll.
+        try? await Task.sleep(for: .milliseconds(100))
+        if !Task.isCancelled {
+            isFollowing = false
+            position.scrollTo(id: line, anchor: .center)
+        }
     }
 
     private func row(_ line: TranscriptLine, isDraft: Bool = false) -> some View {
         TranscriptRow(
             line: line, meeting: meeting, lines: transcripts.lines[meeting.id] ?? [], speakers: speakers,
-            player: isDraft ? nil : player, isDraft: isDraft,
-            isHighlighted: line.author == highlighted || line.id == marked)
+            player: isDraft ? nil : player, search: isDraft ? nil : search, isDraft: isDraft,
+            isHighlighted: line.author == highlighted || line.id == marked || line.id == found)
     }
 
     private func warning(_ text: LocalizedStringKey) -> some View {
@@ -131,6 +147,7 @@ private struct TranscriptRow: View {
     let lines: [TranscriptLine]
     let speakers: SpeakerCenter
     let player: MeetingPlayer?
+    let search: WordSearch?
     let isDraft: Bool
     let isHighlighted: Bool
     @State private var isHovered = false
@@ -150,7 +167,7 @@ private struct TranscriptRow: View {
                 canChange: speakers.speakers[meeting.id]?.isEmpty == false, isDraft: isDraft
             )
             .frame(width: 100, alignment: .leading)
-            Text(verbatim: line.phrase.text)
+            Text(search?.marked(line.phrase.text) ?? AttributedString(line.phrase.text))
                 .font(.title3)
                 .foregroundStyle(isDraft ? Color(.Theme.textSecondary) : Color(.Theme.textPrimary))
                 .textSelection(.enabled)

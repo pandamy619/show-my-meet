@@ -8,6 +8,8 @@ struct PlaybackStrip: View {
     let player: MeetingPlayer
     /// When the sound is deleted by itself.
     let deletedOn: Date?
+    /// The project has a limit, so the sound may go earlier.
+    let hasLimit: Bool
     /// Shows a place in the transcript.
     let show: (TimeInterval) -> Void
     @State private var dragged: TimeInterval?
@@ -92,7 +94,12 @@ struct PlaybackStrip: View {
         if !canPlay {
             Text("The sound was deleted")
         } else if let deletedOn {
-            Text("The sound is kept until \(deletedOn.formatted(.dateTime.day().month(.wide)))")
+            let day = deletedOn.formatted(.dateTime.day().month(.wide))
+            if hasLimit {
+                Text("The sound is kept until \(day) at the latest")
+            } else {
+                Text("The sound is kept until \(day)")
+            }
         }
     }
 }

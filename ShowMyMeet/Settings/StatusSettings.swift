@@ -20,7 +20,7 @@ struct StatusSettings: View {
         SettingsSection(title: "Audio of meetings", note: "Only the sound is deleted. The meetings stay.") {
             RowGroup {
                 VStack(alignment: .leading, spacing: 10) {
-                    Text(verbatim: total.formatted(.byteCount(style: .file, spellsOutZero: false))).font(.title2.bold())
+                    Text(verbatim: total.asSize).font(.title2.bold())
                         .monospacedDigit()
                     if total > 0 {
                         bar
@@ -31,7 +31,8 @@ struct StatusSettings: View {
                         ProjectMark(project: project)
                         Text(project.displayName).lineLimit(1)
                         Spacer()
-                        Text(verbatim: size(project)).monospacedDigit().foregroundStyle(Color(.Theme.textSecondary))
+                        AudioSize(project: project, size: sizes[project.id, default: 0]).monospacedDigit()
+                            .foregroundStyle(Color(.Theme.textSecondary))
                         Button("Delete Audio…") { projectToClear = project }.buttonStyle(.regular)
                     }
                 }
@@ -65,7 +66,7 @@ struct StatusSettings: View {
     private var withAudio: [Project] { library.projects.filter { sizes[$0.id, default: 0] > 0 } }
 
     private func size(_ project: Project) -> String {
-        sizes[project.id, default: 0].formatted(.byteCount(style: .file, spellsOutZero: false))
+        sizes[project.id, default: 0].asSize
     }
 
     private var bar: some View {

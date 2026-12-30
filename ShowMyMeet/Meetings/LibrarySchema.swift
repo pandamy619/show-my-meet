@@ -21,6 +21,8 @@ enum LibrarySchemaV1: VersionedSchema {
         var createdAt: Date
         /// The project meetings go to when no rule names another. There is exactly one and it cannot be deleted.
         var isInbox: Bool
+        /// Bytes. Added after the first build.
+        var audioLimit: Int64?
         @Relationship(deleteRule: .cascade, inverse: \RoutingRuleRecord.project) var rules: [RoutingRuleRecord] = []
         /// Nullify, never cascade: deleting a project must not delete recordings.
         @Relationship(deleteRule: .nullify, inverse: \MeetingRecord.project) var meetings: [MeetingRecord] = []

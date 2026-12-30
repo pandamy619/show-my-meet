@@ -79,6 +79,8 @@ final class AppContainer {
         }
         library.audioDays = settings.audioDays
         library.expiredAudio = { days in (try? await retention.expired(after: days).count) ?? 0 }
+        library.excessAudio = { limits in (try? await retention.excess(over: limits).count) ?? 0 }
+        library.onAudioLimit = { await retention.apply() }
         settings.onAudioDaysChange = { days in
             library.audioDays = days
             Task { await retention.apply() }

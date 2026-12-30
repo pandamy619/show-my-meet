@@ -54,10 +54,10 @@ struct Screenshots {
         let files: RecordingFiles
 
         @MainActor
-        func page(_ meeting: Meeting, _ tab: MeetingPage.Tab = .transcript) -> some View {
+        func page(_ meeting: Meeting, _ tab: MeetingPage.Tab = .transcript, search: String = "") -> some View {
             MeetingPage(
                 meeting: meeting, recorder: recorder, library: library, transcripts: transcripts, speakers: speakers,
-                summaries: summaries, player: player, line: .constant(nil), tab: tab
+                summaries: summaries, player: player, line: .constant(nil), tab: tab, typed: search
             )
             .foregroundStyle(Color(.Theme.textPrimary)).background(Color(.Theme.background))
         }
@@ -199,6 +199,13 @@ struct Screenshots {
                 on.page(meeting),
                 name, width: width, height: 760)
         }
+        try await save(on.page(meeting, search: "оплата"), "search", width: 1000, height: 760)
+        try await save(on.page(meeting, search: "оплата"), "search-narrow", width: 600, height: 760)
+        try await store.setAudioLimit(5 * AudioLimitSheet.gigabyte, of: [try #require(meeting.projectID)])
+        await library.reload()
+        try await save(
+            AudioLimitSheet(library: library, chosen: Set(library.projects.filter { !$0.isInbox }.map(\.id))),
+            "audio-limit", width: 460)
         let shown = speakers.speakers[meeting.id] ?? []
         for (name, speaker) in [
             ("selected", shown.last { $0.name.isEmpty }), ("named", shown.first { !$0.name.isEmpty }),

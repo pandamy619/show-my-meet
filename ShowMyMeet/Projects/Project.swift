@@ -10,6 +10,8 @@ struct Project: Sendable, Identifiable, Equatable {
     let name: String
     let color: ProjectColor
     let isInbox: Bool
+    /// Bytes the sound of its meetings may take. nil: any number.
+    var audioLimit: Int64?
 }
 
 /// What to do when a call begins in an app.

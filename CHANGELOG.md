@@ -29,6 +29,9 @@
 - A voice from the background that was taken for a speaker can be deleted with everything it said.
 - A recorded meeting can be listened to: from any place of its strip, from any line, or one line alone, to hear whose voice it is.
 - The sound of meetings can be deleted by itself after a number of days. The text, speakers and tasks stay.
+- Finds words in the transcript of a meeting, in any of their forms: ⌘F, then Return for the next line.
+- Who does a task is chosen from a menu in its row, in the lists and in the summary.
+- A storage limit for the sound of a project, set for several projects at once. Beyond it the oldest sound is deleted; without a limit nothing is.
 
 ### Changed
 
@@ -41,3 +44,4 @@
 - The question about a new call offers the project the meeting is in. "Keep" no longer moves it back to the inbox.
 - Meetings in the sidebar are indented under their project.
 - Libraries written by earlier builds open again.
+- The transcript of a finished meeting opens at its beginning, not at its end.

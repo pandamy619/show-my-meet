@@ -83,6 +83,15 @@ actor LibraryStore {
         }
     }
 
+    /// - Parameter limit: bytes of sound for each of the projects, nil for no limit.
+    func setAudioLimit(_ limit: Int64?, of projects: Set<UUID>) throws {
+        try write { context in
+            for id in projects {
+                try project(id, in: context).audioLimit = limit
+            }
+        }
+    }
+
     /// Deletes the project and its rules. Its meetings move to the inbox: recordings go only when asked for.
     func deleteProject(_ id: UUID, now: Date) throws {
         try write { context in
@@ -294,7 +303,8 @@ actor LibraryStore {
 
 extension ProjectRecord {
     fileprivate var value: Project {
-        Project(id: id, name: name, color: ProjectColor(rawValue: color) ?? .gray, isInbox: isInbox)
+        Project(
+            id: id, name: name, color: ProjectColor(rawValue: color) ?? .gray, isInbox: isInbox, audioLimit: audioLimit)
     }
 }
 

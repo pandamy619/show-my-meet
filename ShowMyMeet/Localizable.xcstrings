@@ -217,6 +217,17 @@
         }
       }
     },
+    "%lld of %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld из %2$lld"
+          }
+        }
+      }
+    },
     "A better speech model transcribes this again" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -261,17 +272,6 @@
         }
       }
     },
-    "All projects" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Все проекты"
-          }
-        }
-      }
-    },
     "All Tasks" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -279,6 +279,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Все задачи"
+          }
+        }
+      }
+    },
+    "All projects" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Все проекты"
           }
         }
       }
@@ -301,6 +312,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Всегда так для %@"
+          }
+        }
+      }
+    },
+    "An empty field means no limit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пустое поле — без лимита"
           }
         }
       }
@@ -415,6 +437,17 @@
         }
       }
     },
+    "Beyond it the oldest sound is deleted" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сверх лимита удаляется самый старый звук"
+          }
+        }
+      }
+    },
     "Calls are not noticed while the app is closed" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -499,6 +532,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Выберите папку «.ollama» или папку с файлами GGUF"
+          }
+        }
+      }
+    },
+    "Choose who does it" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выбрать исполнителя"
+          }
+        }
+      }
+    },
+    "Clear the search" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Очистить поиск"
           }
         }
       }
@@ -941,6 +996,17 @@
         }
       }
     },
+    "Enter a whole number of gigabytes, 1 or more" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Введите целое число гигабайт, от 1"
+          }
+        }
+      }
+    },
     "Everything is here, comparing it with the checksum" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1003,6 +1069,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "С сайта huggingface.co, где модель публикуют её авторы. Скачивает отдельный процесс внутри приложения: сеть есть только у него, и о ваших встречах он ничего не знает."
+          }
+        }
+      }
+    },
+    "GB" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ГБ"
           }
         }
       }
@@ -1245,6 +1322,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Велика для памяти этого Mac: другие приложения могут замедлиться"
+          }
+        }
+      }
+    },
+    "Limit for each chosen project" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Лимит для каждого выбранного проекта"
           }
         }
       }
@@ -1513,6 +1601,17 @@
         }
       }
     },
+    "Next Line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Следующая реплика"
+          }
+        }
+      }
+    },
     "No app has sound now" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1531,6 +1630,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Без срока"
+          }
+        }
+      }
+    },
+    "No limit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Без лимита"
           }
         }
       }
@@ -1663,6 +1773,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Отклонить"
+          }
+        }
+      }
+    },
+    "Not found" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не найдено"
           }
         }
       }
@@ -1920,6 +2041,17 @@
         }
       }
     },
+    "Previous Line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Предыдущая реплика"
+          }
+        }
+      }
+    },
     "Project" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2158,6 +2290,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Демонстрация экрана"
+          }
+        }
+      }
+    },
+    "Search the transcript" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Найти в расшифровке"
+          }
+        }
+      }
+    },
+    "Set a Limit…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Задать лимит…"
           }
         }
       }
@@ -2407,6 +2561,28 @@
         }
       }
     },
+    "Storage limit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Лимит хранения"
+          }
+        }
+      }
+    },
+    "Storage limit of projects" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Лимит хранения для проектов"
+          }
+        }
+      }
+    },
     "Such an app can still be recorded by hand." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2638,6 +2814,17 @@
         }
       }
     },
+    "The limit of %@ is exceeded. This cannot be undone. From now on it happens by itself." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Превышен лимит %@. Отменить это нельзя. Дальше самый старый звук будет удаляться сам."
+          }
+        }
+      }
+    },
     "The meeting is too long for this model" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2733,6 +2920,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Звук хранится до %@"
+          }
+        }
+      }
+    },
+    "The sound is kept until %@ at the latest" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Звук хранится не дольше чем до %@"
           }
         }
       }
@@ -3080,6 +3278,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Что сделать"
+          }
+        }
+      }
+    },
+    "When the sound of a project takes more than its limit, the oldest is deleted, down to the limit. Text, speakers, summaries and tasks stay." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Когда звук проекта занимает больше лимита, самый старый удаляется, пока проект не уложится в лимит. Текст, собеседники, итоги и задачи остаются."
           }
         }
       }

@@ -85,6 +85,12 @@ final class SummaryCenter {
         await change { try await self.store.changeTask(task) }
     }
 
+    func give(_ task: MeetingTask, to person: Assignee) async {
+        var changed = task
+        (changed.assignee, changed.isAssigneeSure) = (person, true)
+        await change(changed)
+    }
+
     func setStatus(_ status: TaskStatus, of task: MeetingTask) async {
         releases[task.id]?.cancel()
         held[task.id] = held[task.id] ?? task.status

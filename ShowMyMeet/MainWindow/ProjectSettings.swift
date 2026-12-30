@@ -7,6 +7,7 @@ struct ProjectSettings: View {
     let player: VoicePlayer
     @State private var name: String
     @State private var isDeleting = false
+    @State private var setsLimit = false
     @Environment(\.dismiss) private var dismiss
 
     init(project: Project, library: LibraryModel, speakers: SpeakerCenter, player: VoicePlayer) {
@@ -23,6 +24,16 @@ struct ProjectSettings: View {
             // The inbox has neither a name nor a colour of its own.
             if !project.isInbox {
                 looks
+            }
+            RowGroup {
+                SettingsRow(
+                    title: "Storage limit",
+                    detail: Text("Beyond it the oldest sound is deleted")
+                ) {
+                    (project.audioLimit.map { Text(verbatim: $0.asSize) } ?? Text("No limit"))
+                        .foregroundStyle(Color(.Theme.textSecondary))
+                    Button("Set a Limit…") { setsLimit = true }.buttonStyle(.regular)
+                }
             }
             KnownVoices(project: project, speakers: speakers, player: player)
             HStack {
@@ -42,6 +53,7 @@ struct ProjectSettings: View {
         .frame(width: 620)
         .foregroundStyle(Color(.Theme.textPrimary))
         .background(Color(.Theme.panel))
+        .sheet(isPresented: $setsLimit) { AudioLimitSheet(library: library, chosen: [project.id]) }
         .confirmationDialog(
             "Delete the project? Its meetings move to the inbox, the voices it knows are deleted.",
             isPresented: $isDeleting

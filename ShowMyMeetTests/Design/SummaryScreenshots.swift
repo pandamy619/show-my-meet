@@ -48,7 +48,7 @@ extension Screenshots {
                     player: on.player, library: on.library, page: page), name, width: 1280, height: 820)
         }
         try await save(
-            TaskEditor(task: tasks[2], people: TaskPeople(meeting, on.speakers)) { _ in }
+            TaskEditor(task: tasks[2], people: TaskPeople(meeting, on.speakers, summaries)) { _ in }
                 .background(Color(.Theme.background)), "task-editor", width: 380)
     }
 }

@@ -147,7 +147,8 @@ struct SummaryView: View {
             ForEach(tasks) { task in
                 Divider().overlay(Color(.Theme.separator))
                 TaskRow(
-                    task: task, summaries: summaries, people: TaskPeople(meeting, speakers), canChange: isReady,
+                    task: task, summaries: summaries, people: TaskPeople(meeting, speakers, summaries),
+                    canChange: isReady,
                     show: show
                 )
                 .padding(.vertical, 10)

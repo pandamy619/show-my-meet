@@ -23,6 +23,8 @@ struct MeetingPage: View {
     @State private var speaker: UUID?
     @State private var isWide = true
     @State private var showsSpeakers = false
+    @State var typed = ""
+    @State private var found = FoundLines()
 
     var body: some View {
         let recording = recorder.recordings.first { $0.id == meeting.id }
@@ -45,7 +47,8 @@ struct MeetingPage: View {
                 if recording == nil {
                     PlaybackStrip(
                         meeting: meeting, levels: levels, lines: transcripts.lines[meeting.id] ?? [],
-                        player: player.meetings, deletedOn: AudioRetention.end(of: meeting, days: library.audioDays)
+                        player: player.meetings, deletedOn: AudioRetention.end(of: meeting, days: library.audioDays),
+                        hasLimit: library.projects.first { $0.id == meeting.projectID }?.audioLimit != nil
                     ) { line = $0 }
                 } else {
                     VStack(alignment: .leading, spacing: 8) {
@@ -78,7 +81,12 @@ struct MeetingPage: View {
         } action: {
             isWide = $0
         }
-        .onChange(of: line) { if line != nil { tab = .transcript } }
+        .onChange(of: line) {
+            if line != nil {
+                (tab, found.current) = (.transcript, nil)
+            }
+        }
+        .onChange(of: typed) { if !typed.isEmpty { tab = .transcript } }
         .task(id: meeting.id) {
             await speakers.load(meeting.id)
             await summaries.load(meeting.id)
@@ -159,7 +167,7 @@ struct MeetingPage: View {
 
     private var tabs: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 28) {
+            HStack(alignment: .top, spacing: 28) {
                 ForEach(Tab.allCases, id: \.self) { item in
                     Button {
                         tab = item
@@ -174,7 +182,9 @@ struct MeetingPage: View {
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(tab == item ? .isSelected : [])
                 }
-                Spacer()
+                Spacer(minLength: 0)
+                TranscriptSearch(lines: transcripts.lines[meeting.id] ?? [], typed: $typed, found: $found)
+                    .padding(.top, -8)
             }
             Divider().overlay(Color(.Theme.separator))
         }
@@ -200,7 +210,8 @@ struct MeetingPage: View {
         HStack(alignment: .top, spacing: 20) {
             TranscriptView(
                 meeting: meeting, transcripts: transcripts, speakers: speakers,
-                player: canListen ? player.meetings : nil, highlighted: speaker.map { .speaker($0) }, line: $line)
+                player: canListen ? player.meetings : nil, highlighted: speaker.map { .speaker($0) },
+                search: WordSearch(typed), found: found.current, line: $line)
             if hasSpeakers, isWide {
                 speakerPanel.frame(width: 320)
             }

@@ -14,6 +14,10 @@ final class LibraryModel {
     var audioDays: Int?
     /// Meetings whose sound a period would delete right now.
     @ObservationIgnored var expiredAudio: @MainActor (Int?) async -> Int = { _ in 0 }
+    /// Meetings whose sound a limit of bytes by project would delete right now.
+    @ObservationIgnored var excessAudio: @MainActor ([UUID: Int64]) async -> Int = { _ in 0 }
+    /// Called once a limit was saved, to keep it.
+    @ObservationIgnored var onAudioLimit: @MainActor () async -> Void = {}
     /// Waiting for the owner to confirm.
     var meetingToDelete: Meeting?
     /// Called before a meeting is deleted.
@@ -57,6 +61,14 @@ final class LibraryModel {
 
     func setColor(_ color: ProjectColor, of project: Project) async {
         await change { try await self.store.setColor(color, of: project.id) }
+    }
+
+    /// Lets the sound of each of the projects take so many bytes, or any number.
+    func setAudioLimit(_ limit: Int64?, of projects: Set<UUID>) async {
+        await change {
+            try await self.store.setAudioLimit(limit, of: projects)
+            await self.onAudioLimit()
+        }
     }
 
     func delete(_ project: Project) async {

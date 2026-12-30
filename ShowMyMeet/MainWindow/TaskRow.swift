@@ -3,17 +3,32 @@ import SwiftUI
 /// Who a task can be given to.
 struct TaskPeople {
     let speakers: [Speaker]
-    /// Others of the project, by name.
+    /// Others of the project, and those the owner gave another task of the meeting, by name.
     let known: [String]
 
     @MainActor
-    init(_ meeting: Meeting?, _ center: SpeakerCenter) {
+    init(_ meeting: Meeting?, _ center: SpeakerCenter, _ summaries: SummaryCenter) {
         let speakers = meeting.flatMap { center.speakers[$0.id] } ?? []
         self.speakers = speakers
-        known = (meeting.map { center.peopleToChoose(in: $0.projectID) } ?? []).map(\.name).filter { name in
-            !speakers.contains { $0.isNamed(name) }
+        let project = (meeting.map { center.peopleToChoose(in: $0.projectID) } ?? []).map(\.name)
+        let typed = (meeting.map { summaries.tasks(of: $0.id) } ?? []).compactMap { task in
+            if case .other(let name) = task.assignee { name } else { nil }
+        }
+        known = (project + typed).reduce(into: []) { names, name in
+            if !speakers.contains(where: { $0.isNamed(name) }), !names.contains(where: { $0.isSameName(as: name) }) {
+                names.append(name)
+            }
         }
     }
+}
+
+/// What the popover of a task is for.
+enum TaskEditing: Identifiable {
+    case task
+    /// The name of someone who is not in the list.
+    case someoneElse
+
+    var id: Self { self }
 }
 
 /// One task of a meeting: closed with a click, changed with a double click.
@@ -23,7 +38,7 @@ struct TaskRow: View {
     let people: TaskPeople
     let canChange: Bool
     let show: (TimeInterval) -> Void
-    @State private var isEditing = false
+    @State private var editing: TaskEditing?
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
@@ -36,18 +51,60 @@ struct TaskRow: View {
             TimeLink(time: task.start, show: show)
         }
         .contentShape(.rect)
-        .taskEditing(task, summaries, people, isEditing: $isEditing, canChange: canChange)
+        .taskEditing(task, summaries, people, editing: $editing, canChange: canChange)
     }
 
     private var details: some View {
         HStack(spacing: 14) {
-            if task.assignee != .me {
-                Text(task.assignee.shown)
-            }
+            AssigneeMenu(task: task, summaries: summaries, people: people, editing: $editing).disabled(!canChange)
             DueText(task: task)
             if !task.isAssigneeSure {
                 Text("not sure who").foregroundStyle(Color(.Theme.alert))
             }
+        }
+    }
+}
+
+/// Who does a task. A click offers the people it can be given to.
+struct AssigneeMenu: View {
+    let task: MeetingTask
+    let summaries: SummaryCenter
+    let people: TaskPeople
+    @Binding var editing: TaskEditing?
+    @Environment(\.isEnabled) private var isEnabled
+
+    var body: some View {
+        Menu {
+            choice(.me)
+            Divider()
+            ForEach(people.speakers) { choice(.speaker($0.id, name: $0.displayName)) }
+            ForEach(people.known, id: \.self) { choice(.other($0)) }
+            Button("Someone Else…") { editing = .someoneElse }
+            Divider()
+            choice(.nobody)
+        } label: {
+            HStack(spacing: 4) {
+                Text(task.assignee.shown).lineLimit(1)
+                if isEnabled {
+                    Image(systemName: "chevron.down").font(.caption2)
+                }
+            }
+            .contentShape(.rect)
+        }
+        .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
+        .fixedSize(horizontal: false, vertical: true)
+        .help(Text("Choose who does it"))
+        .accessibilityLabel(Text("Who"))
+        .accessibilityValue(Text(task.assignee.shown))
+    }
+
+    private func choice(_ person: Assignee) -> some View {
+        // Choosing the same person again says that it is them for sure.
+        Toggle(
+            isOn: Binding(
+                get: { task.assignee == person }, set: { _ in Task { await summaries.give(task, to: person) } })
+        ) {
+            Text(person.shown)
         }
     }
 }
@@ -119,13 +176,13 @@ extension View {
 
     /// Double click to change a task, and a menu to dismiss it.
     func taskEditing(
-        _ task: MeetingTask, _ summaries: SummaryCenter, _ people: TaskPeople, isEditing: Binding<Bool>,
-        canChange: Bool = true
+        _ task: MeetingTask, _ summaries: SummaryCenter, _ people: TaskPeople,
+        editing: Binding<TaskEditing?>, canChange: Bool = true
     ) -> some View {
-        onTapGesture(count: 2) { isEditing.wrappedValue = canChange }
+        onTapGesture(count: 2) { editing.wrappedValue = canChange ? .task : nil }
             .contextMenu {
                 if canChange {
-                    Button("Edit…") { isEditing.wrappedValue = true }
+                    Button("Edit…") { editing.wrappedValue = .task }
                     if task.status == .open {
                         Button("Not a Task") { Task { await summaries.setStatus(.dismissed, of: task) } }
                     } else {
@@ -133,12 +190,12 @@ extension View {
                     }
                 }
             }
-            .popover(isPresented: isEditing) {
-                TaskEditor(task: task, people: people) { changed in
+            .popover(item: editing) { editing in
+                TaskEditor(task: task, people: people, isTyping: editing == .someoneElse) { changed in
                     Task { await summaries.change(changed) }
                 }
             }
-            .accessibilityAction(named: Text("Edit…")) { isEditing.wrappedValue = canChange }
+            .accessibilityAction(named: Text("Edit…")) { editing.wrappedValue = canChange ? .task : nil }
     }
 }
 
@@ -160,15 +217,17 @@ struct TaskEditor: View {
     @State private var date: Date
     @State private var isTyping: Bool
     @State private var typed: String
+    @FocusState private var isNaming: Bool
     @Environment(\.dismiss) private var dismiss
 
-    init(task: MeetingTask, people: TaskPeople, save: @escaping (MeetingTask) -> Void) {
+    /// - Parameter isTyping: starts with a field for the name instead of the list.
+    init(task: MeetingTask, people: TaskPeople, isTyping: Bool = false, save: @escaping (MeetingTask) -> Void) {
         self.people = people
         self.save = save
         _task = State(initialValue: task)
         _hasDate = State(initialValue: task.dueDate != nil)
         _date = State(initialValue: task.dueDate ?? Date())
-        _isTyping = State(initialValue: false)
+        _isTyping = State(initialValue: isTyping)
         _typed = State(initialValue: "")
     }
 
@@ -180,6 +239,7 @@ struct TaskEditor: View {
                 Spacer()
                 if isTyping {
                     TextField("Their name", text: $typed).textFieldStyle(.roundedBorder).frame(width: 180)
+                        .focused($isNaming).onAppear { isNaming = true }
                 } else {
                     Picker("Who", selection: $task.assignee) {
                         Text("Me").tag(Assignee.me)
@@ -299,7 +359,8 @@ struct MeetingTasks: View {
     private func taskRow(_ task: MeetingTask) -> some View {
         VStack(spacing: 0) {
             TaskRow(
-                task: task, summaries: summaries, people: TaskPeople(meeting, speakers), canChange: true, show: show
+                task: task, summaries: summaries, people: TaskPeople(meeting, speakers, summaries), canChange: true,
+                show: show
             )
             .padding(.vertical, 12)
             Divider().overlay(Color(.Theme.separator))

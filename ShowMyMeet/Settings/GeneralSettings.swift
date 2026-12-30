@@ -9,6 +9,7 @@ struct GeneralSettings: View {
     @State private var hasFailed = false
     @State private var size: Int64?
     @State private var wanted: Wanted?
+    @State private var setsLimits = false
 
     /// A period that would delete something at once.
     private struct Wanted {
@@ -64,9 +65,12 @@ struct GeneralSettings: View {
                     }
                     .labelsHidden().fixedSize()
                 }
+                SettingsRow(title: "Storage limit of projects", detail: limits) {
+                    Button("Set a Limit…") { setsLimits = true }.buttonStyle(.regular)
+                }
                 SettingsRow(
                     title: "Sound of all meetings",
-                    detail: size.map { Text("Now \($0.formatted(.byteCount(style: .file, spellsOutZero: false)))") }
+                    detail: size.map { Text("Now \($0.asSize)") }
                 ) {
                     Button("Details", action: showStatus).buttonStyle(.plain).foregroundStyle(Color(.Theme.others))
                 }
@@ -82,7 +86,23 @@ struct GeneralSettings: View {
         } message: { wanted in
             Text("They are older than \(wanted.days) days. This cannot be undone. From now on it happens by itself.")
         }
-        .task(id: settings.audioDays) { size = await library.audioSizes().values.reduce(0, +) }
+        .sheet(isPresented: $setsLimits) { AudioLimitSheet(library: library) }
+        .task(id: Kept(days: settings.audioDays, limits: library.projects.map(\.audioLimit))) {
+            size = await library.audioSizes().values.reduce(0, +)
+        }
+    }
+
+    /// What decides how much sound there is.
+    private struct Kept: Equatable {
+        let days: Int?
+        let limits: [Int64?]
+    }
+
+    private var limits: Text {
+        let limits = library.projects.compactMap { project in
+            project.audioLimit.map { "\(project.displayName): \($0.asSize)" }
+        }
+        return limits.isEmpty ? Text("No limit") : Text(verbatim: limits.formatted(.list(type: .and, width: .narrow)))
     }
 
     private func ask(_ days: Int?) {

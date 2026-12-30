@@ -137,17 +137,19 @@ private struct TaskTableRow: View {
     let summaries: SummaryCenter
     let speakers: SpeakerCenter
     let show: (TimeInterval, _ meeting: UUID) -> Void
-    @State private var isEditing = false
+    @State private var editing: TaskEditing?
 
     var body: some View {
+        let people = TaskPeople(meeting, speakers, summaries)
         GridRow {
             HStack(alignment: .firstTextBaseline, spacing: 12) {
                 TaskCheckbox(task: task, summaries: summaries)
                 TaskTitle(task: task)
                 Spacer(minLength: 0)
             }
-            Text(task.assignee.shown).fontWeight(.semibold).lineLimit(1)
+            AssigneeMenu(task: task, summaries: summaries, people: people, editing: $editing).fontWeight(.semibold)
                 .foregroundStyle(task.assignee == .me ? Color(.Theme.me) : Color(.Theme.others))
+                .frame(maxWidth: 160, alignment: .leading)
             due
             VStack(alignment: .leading, spacing: 4) {
                 Text(verbatim: meeting?.title ?? "").lineLimit(1)
@@ -168,7 +170,7 @@ private struct TaskTableRow: View {
         }
         .padding(.vertical, 12)
         .contentShape(.rect)
-        .taskEditing(task, summaries, TaskPeople(meeting, speakers), isEditing: $isEditing)
+        .taskEditing(task, summaries, people, editing: $editing)
         .task(id: task.meetingID) {
             // For the people to choose from.
             if speakers.speakers[task.meetingID] == nil {
